@@ -1,5 +1,5 @@
 /* In the pager row, between the count and the buttons: one summary line (click to open the
-   month's payments to Chea, which float above it over the rows). */
+   month's payments to the broker, which float above it over the rows). */
 .panel {
   position: relative;
   flex: 1 1 420px;
@@ -42,7 +42,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 18px;
+  gap: 6px 14px;
   margin-left: auto;
 }
 .figures b {

@@ -10,7 +10,7 @@ export const DECLARE_MONTH_FROM = '2026-10-01';
  * The date that puts a Monthly Ledger row (alias a) in its month and year:
  * - an AGENCY row (the agency invoice / THC's own DIS): the date the THC was paid, its inv_date;
  * - a SERVICE row (INV, DIS, DN) declared from DECLARE_MONTH_FROM: the declare date. A shipment
- *   cleared 31 Oct belongs to October's ledger, statement, Chea month and profit, and takes an
+ *   cleared 31 Oct belongs to October's ledger, statement, broker month and profit, and takes an
  *   October debit note number, even with an INV dated 2 Nov;
  * - an older SERVICE row: its INV date.
  * So a shipment whose THC was paid in October but cleared in November is billed twice: the

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BackLink, backRow } from '../../components/BackLink';
 import type { BillingDocType } from '@gs/shared';
-import { useEligible } from '../../features/accounting';
+import { useCreateInvoiceSet, useEligible, usePrepareEligible } from '../../features/accounting';
+import { useToast } from '../../components/Toast';
 import { useLookups } from '../../features/hooks';
 import { ErrorBanner, ui } from '../../components/ui';
 import { fmtDate } from '../../lib/format';
@@ -19,8 +20,9 @@ const monthEnd = (m: string) => {
 
 /**
  * A new tax invoice, DIS or debit note starts from a shipment: choose the client, the month
- * and the Declare No. Only approved shipments (record summary approved, so they have their
- * number) without that document yet are listed; everything else fills in from the shipment.
+ * and the Declare No. Every declared shipment of every client without that document yet is
+ * listed, with or without a record summary from Operations; one without takes its number
+ * when the document is saved. Everything else fills in from the shipment.
  */
 export function PickShipment({ type }: { type: 'tax-invoices' | 'disbursements' | 'debit-notes' }) {
   const cfg = DOC_CONFIG[type as BillingDocType];
@@ -28,11 +30,20 @@ export function PickShipment({ type }: { type: 'tax-invoices' | 'disbursements' 
   const [params] = useSearchParams();
   const lookups = useLookups();
   const list = useEligible(type);
+  const prepare = usePrepareEligible(type);
+  const makeSet = useCreateInvoiceSet();
+  const toast = useToast();
+  const [picked, setPicked] = useState('');
+  const [onlySummary, setOnlySummary] = useState(false);
   const [clientId, setClientId] = useState('');
   const [month, setMonth] = useState('');
   const rows = (list.data ?? []).filter(
-    (r) => (!clientId || r.clientId === clientId) && (!month || r.invDate.startsWith(month)),
+    (r) =>
+      (!clientId || r.clientId === clientId) &&
+      (!month || r.invDate.startsWith(month)) &&
+      (!onlySummary || r.approved),
   );
+  const withoutNumber = rows.filter((r) => !r.number).length;
   const clients = (lookups.data?.clients ?? []).filter((c) =>
     (list.data ?? []).some((r) => r.clientId === c.id),
   );
@@ -45,7 +56,41 @@ export function PickShipment({ type }: { type: 'tax-invoices' | 'disbursements' 
     .slice(0, 7);
   const months = [
     ...new Set([...(list.data ?? []).map((r) => r.invDate.slice(0, 7)), prev, now]),
-  ].sort();
+  ].sort((a, b) => b.localeCompare(a));
+  const pickedRow = rows.find((x) => (x.recordId ?? x.declarationId) === picked);
+  // The whole set: Tax Invoice + Disbursement + Debit Note drafts for the shipment, then open
+  // the one of this page's type (or the first made).
+  const createAll = () => {
+    if (!pickedRow) return;
+    makeSet.mutate(
+      pickedRow.recordId
+        ? { recordId: pickedRow.recordId }
+        : { declarationId: pickedRow.declarationId },
+      {
+        onSuccess: ({ created, skipped }) => {
+          const made = created
+            .map((c) => c.number)
+            .filter(Boolean)
+            .join(', ');
+          const notes = skipped.map((s) => s.reason).join('; ');
+          toast(
+            created.length
+              ? `Drafts made: ${made}${notes ? `. Skipped: ${notes}` : ''}`
+              : `Nothing made. ${notes}`,
+          );
+          const open = created.find((c) => c.type === type) ?? created[0];
+          if (open) navigate(`/accounting/${open.type}/${open.id}`);
+        },
+      },
+    );
+  };
+  const choose = (key: string) => {
+    const r = rows.find((x) => (x.recordId ?? x.declarationId) === key);
+    if (!r) return;
+    if (r.recordId) return go({ recordId: r.recordId });
+    // Not in the Monthly Ledger yet: its entry is made first.
+    prepare.mutate(r.declarationId, { onSuccess: ({ recordId }) => go({ recordId }) });
+  };
   const go = (query: Record<string, string>) => {
     const next = new URLSearchParams(query);
     const back = params.get('back');
@@ -60,12 +105,9 @@ export function PickShipment({ type }: { type: 'tax-invoices' | 'disbursements' 
           <div className={backRow}>
             <BackLink to={params.get('back') ?? `/accounting/${type}`} label="the previous page" />
             <div className="create-header-title">New {cfg.title.toLowerCase()}</div>
-            <div className="create-header-desc">
-              Choose the shipment. Its number, date, rate and details fill in automatically.
-            </div>
           </div>
         </div>
-        <ErrorBanner error={list.error} />
+        <ErrorBanner error={list.error ?? prepare.error ?? makeSet.error} />
         <div className="cx-card">
           <div className="form-fields-grid">
             <div className="form-field-group">
@@ -108,25 +150,68 @@ export function PickShipment({ type }: { type: 'tax-invoices' | 'disbursements' 
                 placeholder={
                   list.isLoading
                     ? 'Loading…'
-                    : rows.length
-                      ? `Choose… (${rows.length} ready)`
-                      : 'No approved shipment is waiting for one'
+                    : prepare.isPending
+                      ? 'Opening…'
+                      : rows.length
+                        ? `Choose a shipment (${rows.length})`
+                        : 'No shipment is waiting for one'
                 }
                 options={rows.map((r) => ({
-                  value: r.recordId,
-                  label: `${r.declareNo} · ${r.clientCode} · ${r.number} · ${fmtDate(r.invDate)}${
-                    r.hbl && r.hbl !== 'NON' ? ` · ${r.hbl}` : ''
-                  }`,
+                  value: r.recordId ?? r.declarationId,
+                  label: [
+                    r.declareNo,
+                    r.clientCode,
+                    r.shipmentReference,
+                    fmtDate(r.invDate),
+                    r.hbl && r.hbl !== 'NON' ? r.hbl : '',
+                    r.number ?? 'number given on save',
+                    r.approved ? '' : 'no record summary',
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
                 }))}
-                value=""
-                onChange={(id) => id && go({ recordId: id })}
-                disabled={!rows.length}
+                value={picked}
+                onChange={setPicked}
+                disabled={!rows.length || prepare.isPending || makeSet.isPending}
               />
             </div>
           </div>
-          <p className={ui.dialogSub} style={{ marginTop: 12 }}>
-            A shipment is listed once its record summary is approved and until its{' '}
-            {cfg.title.toLowerCase()} is made.
+          {pickedRow && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn-create-submit"
+                onClick={createAll}
+                disabled={makeSet.isPending || prepare.isPending}
+              >
+                {makeSet.isPending
+                  ? 'Creating…'
+                  : 'Create all 3: Tax Invoice + Disbursement + Debit Note'}
+              </button>
+              <button
+                type="button"
+                className="btn-cancel-shipment"
+                onClick={() => choose(picked)}
+                disabled={makeSet.isPending || prepare.isPending}
+              >
+                Only the {cfg.title.toLowerCase()}
+              </button>
+            </div>
+          )}
+          <label className="filter-check-item" style={{ marginTop: 12 }}>
+            <input
+              type="checkbox"
+              checked={onlySummary}
+              onChange={(e) => setOnlySummary(e.target.checked)}
+            />
+            Only shipments with an approved record summary
+          </label>
+          <p className={ui.dialogSub} style={{ marginTop: 8 }}>
+            Every declared shipment of every client is listed until its {cfg.title.toLowerCase()} is
+            made, with or without a record summary. Without one, enter the charges yourself
+            {withoutNumber > 0 &&
+              ` (${withoutNumber} have no number yet: it is given when you save)`}
+            .
             {clientId && month && (
               <>
                 {' '}

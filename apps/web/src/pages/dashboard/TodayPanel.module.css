@@ -1,0 +1,281 @@
+/* Overview "Needs attention": action tiles, then the late jobs and the alerts. */
+.wrap {
+  margin-bottom: 20px;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.head h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 700;
+}
+.headSub {
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+}
+
+/* ---------- Tiles ---------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.tile {
+  --tone: var(--text-primary);
+  --tone-bg: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--tone);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: inherit;
+  text-decoration: none;
+}
+.tile[data-tone='red'] {
+  --tone: var(--status-exception-fg);
+  --tone-bg: var(--status-exception-bg);
+}
+.tile[data-tone='amber'] {
+  --tone: var(--status-pending-fg);
+  --tone-bg: var(--status-pending-bg);
+}
+.tile[data-tone='blue'] {
+  --tone: var(--status-progress-fg);
+  --tone-bg: var(--status-progress-bg);
+}
+.tile[data-tone='clear'] {
+  --tone: var(--status-completed-fg);
+  --tone-bg: var(--status-completed-bg);
+}
+.tileLink {
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.tileLink:hover {
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+.tileLink:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.tileTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tileIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+.tileLabel {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tileValue {
+  color: var(--tone);
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+.tile[data-tone='clear'] .tileValue {
+  color: var(--text-tertiary);
+}
+.tileSub {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Lists ---------- */
+.lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+.panel {
+  padding: 16px 14px;
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.panelHead h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.more svg {
+  width: 14px;
+  height: 14px;
+}
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 4px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.okIcon {
+  display: inline-flex;
+  color: var(--status-completed-fg);
+}
+.jobs,
+.alerts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jobs li + li,
+.alerts li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.job,
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+button.job,
+a.alert {
+  cursor: pointer;
+}
+button.job:hover,
+a.alert:hover {
+  background: var(--bg-subtle);
+}
+.jobMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.jobMain b {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jobMain span {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jobSide {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.due {
+  flex: none;
+  min-width: 74px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.dueLate {
+  background: var(--status-exception-bg);
+  color: var(--status-exception-fg);
+}
+.dueToday {
+  background: var(--status-pending-bg);
+  color: var(--status-pending-fg);
+}
+.moreRow a {
+  display: block;
+  padding: 10px 4px 2px;
+  color: var(--accent-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-pending-fg);
+}
+.dot[data-sev='high'] {
+  background: var(--status-exception-fg);
+}
+
+@media (max-width: 900px) {
+  .lists {
+    grid-template-columns: 1fr;
+  }
+  .jobSide {
+    display: none;
+  }
+}
+
+/* "This month at a glance": the heading over the totals that follow the attention section. */
+.sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 700;
+}
+.sectionTitle span {
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  font-weight: 500;
+}

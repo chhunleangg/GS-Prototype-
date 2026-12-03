@@ -41,12 +41,7 @@ export function NewCreditNoteModal({ base, onClose }: { base: string; onClose: (
   );
 
   return (
-    <Modal
-      title="New Credit Note"
-      sub="Choose the declaration. Shipper, port, container, house bill and weights fill in from the shipment."
-      onClose={onClose}
-      width={1800}
-    >
+    <Modal title="New Credit Note" onClose={onClose} width={1800}>
       <div className={s.toolbar}>
         <div className={s.search}>
           <SearchBox

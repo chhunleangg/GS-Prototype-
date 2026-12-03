@@ -136,7 +136,13 @@ function DocsList({ type, base }: { type: BillingDocType; base: string }) {
   const colValues = useDocColumnValues(type, openCol ?? '', listFilters, !!openCol);
   const anyHeader = Object.keys(filters).length > 0 || !!sort;
   // Columns, in groups; the picker hides any but No., Total and Status (remembered per type).
-  const prefs = useColumnPrefs(`docs.${type}.columns`, [], ['number', 'total', 'status']);
+  // Bill to starts hidden (Client already names the customer); record summaries reuse that
+  // column for Declare No., so it stays shown there.
+  const prefs = useColumnPrefs(
+    `docs.${type}.columns`,
+    type === 'record-summaries' ? [] : ['billTo'],
+    ['number', 'total', 'status'],
+  );
   const groups = docGroups(shipCols);
   const show = (col: string) =>
     groups.some((g) => g.columns.some((c) => c.key === col)) && prefs.isVisible(col);
@@ -189,11 +195,6 @@ function DocsList({ type, base }: { type: BillingDocType; base: string }) {
         <div className="card-header-row">
           <div>
             <h3>{isCn ? 'Credit Note' : `${cfg.title}s`}</h3>
-            <div className="create-header-desc" style={{ marginTop: 4 }}>
-              {isCn
-                ? 'Customs broker payment vouchers. Start one from a declaration; "Submit to Monthly" posts its total as the Clear Fee.'
-                : 'Create from a ledger row (Monthly Ledger → open a row) to fill everything from the shipment, or start blank here.'}
-            </div>
           </div>
           <div className={ui.toolbar}>
             <SearchBox

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SHIPMENT_STATUS_LABEL, SHIPMENT_STATUSES, type ShipmentStatus } from '@gs/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -18,18 +18,16 @@ import { downloadFile } from '../lib/files';
 import { ImportPlanDialog } from './plans/ImportPlanDialog';
 import { StatusRulesDialog } from './plans/StatusRulesDialog';
 import { fmtDate } from '../lib/format';
-import { BASE_COLUMNS, EXPANDED_COLUMNS, type PlanColumn } from './plans/columns';
-import { PlansFilter, type PlansFilterValue } from './plans/PlansFilter';
+import { BASE_COLUMNS, type PlanColumn } from './plans/columns';
 import { PlansMoreMenu } from './plans/PlansMoreMenu';
 import { CardToggle } from './dashboard/parts';
 import { PlanSummary } from './plans/PlanSummary';
 import s from './ShippingPlansPage.module.css';
 
-const PREFS = 'gs:plans-view';
 const currentMonth = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date()).slice(0, 7);
-const columnsFor = (expand: boolean, direction: 'IMPORT' | 'EXPORT', oneClient: boolean) =>
-  [...BASE_COLUMNS, ...(expand ? EXPANDED_COLUMNS : [])].filter(
+const columnsFor = (direction: 'IMPORT' | 'EXPORT', oneClient: boolean) =>
+  BASE_COLUMNS.filter(
     (c) =>
       (direction === 'EXPORT' ? !c.importOnly : !c.exportOnly) &&
       // Filtered to one client: its column would repeat the same code on every row.
@@ -42,18 +40,6 @@ const monthLabel = (month: string) =>
         new Date(`${month}-01T00:00:00Z`),
       )
     : 'All months';
-
-function readPrefs(): { expandAll: boolean; frozen: string[] } {
-  try {
-    return {
-      expandAll: false,
-      frozen: [],
-      ...(JSON.parse(localStorage.getItem(PREFS) ?? '{}') as object),
-    };
-  } catch {
-    return { expandAll: false, frozen: [] };
-  }
-}
 
 /** The client last picked on a plans page, kept in this browser. Storage can be blocked: ignore it then. */
 const readSaved = (key: string) => {
@@ -78,7 +64,6 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const lookups = useLookups();
-  const [prefs, setPrefs] = useState(readPrefs);
   const [exporting, setExporting] = useState(false);
   const header = useHeaderFilters(params, setParams);
   const defaultMonth = currentMonth();
@@ -140,8 +125,8 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
   const { page: _page, pageSize: _size, sort: _sort, ...valuesQuery } = query;
   const colValues = useShipmentColumnValues(header.openCol, valuesQuery);
   const cols = useMemo(
-    () => columnsFor(prefs.expandAll, filters.direction, filters.clientId.length === 1),
-    [prefs.expandAll, filters.direction, filters.clientId.length],
+    () => columnsFor(filters.direction, filters.clientId.length === 1),
+    [filters.direction, filters.clientId.length],
   );
   // Export rows end on ETD / ATD (leaving Cambodia) instead of Arrive FTY.
   const isExport = filters.direction === 'EXPORT';
@@ -163,32 +148,6 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
     else next.delete('billing');
     if (v.allMonths) next.set('month', 'all');
     setParams(next);
-  };
-
-  // Freeze panes: pin chosen columns with sticky `left` offsets measured from the header.
-  const headRef = useRef<HTMLTableRowElement>(null);
-  const [lefts, setLefts] = useState<Record<string, number>>({});
-  const frozenKeys = cols.filter((c) => prefs.frozen.includes(c.key)).map((c) => c.key);
-  useLayoutEffect(() => {
-    const ths = Array.from(headRef.current?.children ?? []) as HTMLElement[];
-    let acc = 0;
-    const next: Record<string, number> = {};
-    cols.forEach((c, i) => {
-      if (frozenKeys.includes(c.key)) {
-        next[c.key] = acc;
-        acc += ths[i]?.offsetWidth ?? 0;
-      }
-    });
-    setLefts(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cols, prefs.frozen.join(','), list.data]);
-  const frozenProps = (key: string) => {
-    if (!(key in lefts)) return {};
-    const edge = frozenKeys[frozenKeys.length - 1] === key;
-    return {
-      className: `frozen-col${edge ? ' frozen-col-edge' : ''}`,
-      style: { left: lefts[key] },
-    };
   };
 
   const [importing, setImporting] = useState(false);
@@ -245,9 +204,6 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
     />
   );
 
-  const filterValue: PlansFilterValue = {
-    ...prefs,
-  };
   const hasActiveFilters = Boolean(
     filters.q ||
     (params.has('month') && filters.month !== defaultMonth) ||
@@ -265,10 +221,6 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
       (key) => next.delete(key),
     );
     setParams(next, { replace: true });
-  };
-  const applyView = (value: PlansFilterValue) => {
-    setPrefs(value);
-    localStorage.setItem(PREFS, JSON.stringify(value));
   };
 
   return (
@@ -324,13 +276,6 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
                 { value: 'EXPORT', label: 'Export' },
               ]}
             />
-            <PlansFilter
-              value={filterValue}
-              onApply={applyView}
-              columnsFor={(expand) =>
-                columnsFor(expand, filters.direction, filters.clientId.length === 1)
-              }
-            />
             {hasActiveFilters && (
               <button type="button" className={ui.ghostBtn} onClick={clearFilters}>
                 Clear all
@@ -339,6 +284,8 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
             <PlansMoreMenu
               exporting={exporting}
               onExport={() => void doExport()}
+              exportLabel="Download shipments to Excel"
+              importLabel="Upload shipments from Excel"
               onImport={can('shipments:write') ? () => setImporting(true) : undefined}
               onTemplate={
                 can('shipments:write')
@@ -380,33 +327,19 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
             </button>
           </div>
         )}
-        <div className={`plans-table-scroll${prefs.expandAll ? ' expanded' : ''}`}>
+        <div className="plans-table-scroll">
           <table className={`data-table-clean ${s.table}`}>
             <thead>
-              <tr ref={headRef}>
+              <tr>
                 {cols.map((c) => (
-                  <th key={c.key} {...frozenProps(c.key)}>
-                    {head(c)}
-                  </th>
+                  <th key={c.key}>{head(c)}</th>
                 ))}
                 {isExport ? (
                   <>
                     <th>{head({ key: 'etd', label: 'ETD', kind: 'date', format: fmtDate })}</th>
                     <th>{head({ key: 'atd', label: 'ATD', kind: 'date', format: fmtDate })}</th>
                   </>
-                ) : (
-                  // Arrive FTY: "Expand All" only.
-                  prefs.expandAll && (
-                    <th>
-                      {head({
-                        key: 'arriveFty',
-                        label: 'Arrive FTY',
-                        kind: 'date',
-                        format: fmtDate,
-                      })}
-                    </th>
-                  )
-                )}
+                ) : null}
                 <th>
                   {head({
                     key: 'status',
@@ -424,7 +357,7 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
             </thead>
             <tbody>
               <TableState
-                cols={cols.length + (isExport ? 4 : prefs.expandAll ? 3 : 2)}
+                cols={cols.length + (isExport ? 4 : 2)}
                 loading={list.isLoading}
                 error={list.error}
                 empty={list.data?.data.length === 0}
@@ -448,29 +381,17 @@ export function ShippingPlansPage({ direction }: { direction: 'IMPORT' | 'EXPORT
                   onClick={() => navigate(`/plans/${r.id}`)}
                   onKeyDown={(e) => e.key === 'Enter' && navigate(`/plans/${r.id}`)}
                 >
-                  {cols.map((c) => {
-                    const fp = frozenProps(c.key);
-                    return (
-                      <td
-                        key={c.key}
-                        {...fp}
-                        className={
-                          [fp.className, c.bold ? 'val-bold' : ''].filter(Boolean).join(' ') ||
-                          undefined
-                        }
-                      >
-                        {c.render(r)}
-                      </td>
-                    );
-                  })}
+                  {cols.map((c) => (
+                    <td key={c.key} className={c.bold ? 'val-bold' : undefined}>
+                      {c.render(r)}
+                    </td>
+                  ))}
                   {isExport ? (
                     <>
                       <td>{fmtDate(r.etd)}</td>
                       <td>{fmtDate(r.atd)}</td>
                     </>
-                  ) : (
-                    prefs.expandAll && <td>{fmtDate(r.arriveFty)}</td>
-                  )}
+                  ) : null}
                   <td>
                     <ShipmentStatusPill status={r.status} />
                   </td>

@@ -69,6 +69,22 @@ PG_BIN=C:\Program Files\PostgreSQL\18\bin
 
 The program **refuses to start** if `JWT_ACCESS_SECRET` or the database password are still the examples.
 
+#### Sign-in through GSManagement
+
+To have usernames, passwords, roles and permissions managed in GSManagement (the HR / attendance system), add:
+
+```ini
+GSM_API_URL=http://192.168.1.20:8080
+GSM_TOKEN_KEY=<another random value, like JWT_ACCESS_SECRET>
+GSM_WEB_URL=http://192.168.1.20:5173
+```
+
+- Staff then sign in with their GSManagement email and password. The first sign-in links them to the grateful account with the same email, or creates one (role Viewer, no client limits). Set their client access in Staff Management as usual.
+- Permissions come only from their GSManagement roles. GSManagement lists ours in its role editor under Dashboard, Shipment, Seal Plan, … (its Admin role gets them all). A GSManagement role named like one of ours (for example "Customs Broker") also sets the role shown here.
+- Disabling or deleting someone in GSManagement signs them out here within 15 minutes (one token refresh). Deactivating them in Staff Management here still blocks them too.
+- Changing passwords, resetting them, and editing role permissions are refused here: do them in GSManagement.
+- If GSManagement can't be reached, nobody can sign in, and sessions end at their next refresh.
+
 ### A4. Build and first-time setup
 
 ```powershell

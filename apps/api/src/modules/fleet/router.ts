@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { utf8Filter } from '../../lib/http';
 import { z } from 'zod';
 import {
   assignmentInputSchema,
@@ -23,10 +24,11 @@ const ALLOWED = /\.(pdf|png|jpe?g|webp|docx|doc)$/i;
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_BYTES, files: 1 },
-  fileFilter: (_req, file, cb) =>
+  fileFilter: utf8Filter((_req, file, cb) =>
     ALLOWED.test(file.originalname)
       ? cb(null, true)
       : cb(badRequest('Allowed files: PDF, images (PNG/JPG/WEBP) or Word')),
+  ),
 }).single('file');
 const docMetaSchema = z
   .object({

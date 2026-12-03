@@ -42,9 +42,6 @@ export function OperationsPage() {
         <div className="card-header-row">
           <div>
             <h3>Logistics Compliance &amp; Bill of Lading Documents</h3>
-            <div className="create-header-desc" style={{ marginTop: 4 }}>
-              Every customs declaration with its shipment, ledger entry and attached documents.
-            </div>
           </div>
           <div className={ui.toolbar}>
             <SearchBox

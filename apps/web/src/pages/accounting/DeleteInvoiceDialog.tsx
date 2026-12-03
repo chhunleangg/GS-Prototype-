@@ -11,7 +11,7 @@ const ONE_LABEL = {
 
 /**
  * Confirms deleting a shipment's invoice set (tax invoice, DIS, debit note). Its numbers are
- * released to the next approved shipment, it goes back to "not invoiced" and its Chea payment
+ * released to the next approved shipment, it goes back to "not invoiced" and its broker payment
  * back to Unchecked. A reason is required and kept in the audit history.
  */
 export function DeleteInvoiceDialog({
@@ -91,7 +91,7 @@ export function DeleteInvoiceDialog({
             Releases the {type ? 'number' : 'numbers'}: the next approved shipment takes{' '}
             {type ? 'it' : 'them'}, so there are no gaps.
           </li>
-          <li>Its Chea payment goes back to Unchecked. Check it again to give it new numbers.</li>
+          <li>Its broker payment goes back to Unchecked. Check it again to give it new numbers.</li>
         </ul>
         <div className="form-field-group">
           <label htmlFor="del-inv-reason">Reason (required)</label>

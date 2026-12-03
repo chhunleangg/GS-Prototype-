@@ -1,75 +1,43 @@
 import { useCallback, useState } from 'react';
 
-export type WidgetId =
-  | 'kpis'
-  | 'shipments'
-  | 'profit'
-  | 'clientTrend'
-  | 'clients'
-  | 'map'
-  | 'accounts'
-  | 'ports'
-  | 'forwarders'
-  | 'live';
+export type WidgetId = 'today' | 'kpis' | 'live';
 
 export interface WidgetDef {
   id: WidgetId;
   label: string;
   sub: string;
-  /** Profit needs accounting:read; the others show to everyone who sees the Overview. */
-  accounting?: boolean;
 }
 
-/** Every Overview widget, in page order. */
+/**
+ * Every Overview widget, in page order. The Overview is the day's to-do; charts and analysis
+ * are on the Management page.
+ */
 export const WIDGETS: WidgetDef[] = [
-  { id: 'kpis', label: 'Key figures', sub: 'The row of totals across the top' },
-  { id: 'shipments', label: 'Shipment Summary', sub: 'Shipments month by month through the year' },
   {
-    id: 'profit',
-    label: 'Total Net Profit',
-    sub: 'Net profit by month, all clients',
-    accounting: true,
+    id: 'today',
+    label: 'Needs attention',
+    sub: 'Late jobs, arrivals, customs, container loading and invoicing to do',
   },
-  {
-    id: 'clientTrend',
-    label: 'Shipments per Client',
-    sub: 'One client’s shipments month by month, picked from a list',
-  },
-  {
-    id: 'clients',
-    label: 'Shipments by Client',
-    sub: 'Each client’s share of the period’s shipments',
-  },
-  {
-    id: 'map',
-    label: 'Shipments by Country',
-    sub: 'World map of where imports come from and exports go',
-  },
-  {
-    id: 'accounts',
-    label: 'Shipments breakdown',
-    sub: 'Clients and their shipments in the period',
-  },
-  { id: 'ports', label: 'Port of Discharge', sub: 'Shipments by port' },
-  { id: 'forwarders', label: 'Forwarder Statistics', sub: 'Shipments by forwarder' },
+  { id: 'kpis', label: 'Month totals', sub: 'Shipments, imports, exports and customs cleared' },
   { id: 'live', label: 'Live Consignments Tracking', sub: 'Shipments on the move right now' },
 ];
 
-/** The widgets one person can pick from: Profit only with accounting access. */
-export const widgetsFor = (canProfit: boolean) => WIDGETS.filter((w) => canProfit || !w.accounting);
+/** The widgets one person can pick from (every one, whatever their access). */
+export const widgetsFor = (_canProfit: boolean) => WIDGETS;
 
-/** Shown before anyone customizes; the rest are opt-in from Edit widgets. */
-const DEFAULTS: WidgetId[] = ['kpis', 'shipments', 'accounts', 'ports', 'live'];
-
-// canProfit kept in the signature: callers and toggle() pass it, defaults may depend on it again.
-export const shownByDefault = (id: WidgetId, _canProfit: boolean) => DEFAULTS.includes(id);
+// Every widget shows until someone switches it off in Edit widgets.
+export const shownByDefault = (_id: WidgetId, _canProfit: boolean) => true;
 
 type Choices = Partial<Record<WidgetId, boolean>>;
 const key = (userId: string) => `gs:overview-widgets:${userId}`;
 
 function read(userId: string): Choices {
   try {
-    return JSON.parse(localStorage.getItem(key(userId)) ?? '{}') as Choices;
+    const stored = JSON.parse(localStorage.getItem(key(userId)) ?? '{}') as Record<string, boolean>;
+    // Choices for widgets that no longer exist (the old chart cards) are dropped.
+    return Object.fromEntries(
+      Object.entries(stored).filter(([id]) => WIDGETS.some((w) => w.id === id)),
+    ) as Choices;
   } catch {
     return {};
   }
@@ -91,9 +59,7 @@ export function useOverviewWidgets(userId: string, canProfit: boolean) {
     }
   };
   const shown = useCallback(
-    (id: WidgetId) =>
-      (canProfit || !WIDGETS.find((w) => w.id === id)?.accounting) &&
-      (choices[id] ?? shownByDefault(id, canProfit)),
+    (id: WidgetId) => choices[id] ?? shownByDefault(id, canProfit),
     [choices, canProfit],
   );
   const toggle = (id: WidgetId) => {
@@ -108,30 +74,4 @@ export function useOverviewWidgets(userId: string, canProfit: boolean) {
     reset: () => save({}),
     customized: Object.keys(choices).length > 0,
   };
-}
-
-/**
- * Overview grid: packs cards (each `base` columns wide) into rows of `cols` in order, and
- * shares each row's leftover columns among that row's cards, last card first, so no row
- * ends in an empty gap.
- */
-export function rowSpans(base: number[], cols: number): number[] {
-  const out = base.map((b) => Math.min(b, cols));
-  let row: number[] = [];
-  let used = 0;
-  const close = () => {
-    for (let free = cols - used, k = row.length - 1; free > 0; free--) {
-      out[row[k]!]! += 1;
-      k = k > 0 ? k - 1 : row.length - 1;
-    }
-    row = [];
-    used = 0;
-  };
-  out.forEach((n, i) => {
-    if (used + n > cols) close();
-    row.push(i);
-    used += n;
-  });
-  if (row.length) close();
-  return out;
 }

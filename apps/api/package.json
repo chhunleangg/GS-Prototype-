@@ -12,6 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=../../.env src/db/migrate.ts",
     "db:seed": "tsx --env-file=../../.env src/db/seed/index.ts",
+    "db:sample:drivers": "tsx --env-file=../../.env src/db/seed/fleetSample.ts",
     "db:reset": "tsx --env-file=../../.env src/db/reset.ts && pnpm db:migrate && pnpm db:seed",
     "db:studio": "drizzle-kit studio",
     "db:init": "tsx --env-file=../../.env src/db/init.ts"

@@ -63,8 +63,8 @@
   color: var(--text-tertiary);
 }
 .history {
-  margin-top: 18px;
-  padding: 16px 20px;
+  margin-top: 14px;
+  padding: 16px 16px;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: var(--bg-surface);

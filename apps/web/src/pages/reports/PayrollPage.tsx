@@ -354,7 +354,6 @@ function Report({
         />
         <GroupCard
           title="Staff by department"
-          note="Grouped by the letters of the card no."
           head="Department"
           groups={r.byDepartment}
           totals={t}
@@ -477,7 +476,7 @@ function GroupCard({
   onPick,
 }: {
   title: string;
-  note: string;
+  note?: string;
   head: string;
   groups: PayrollGroup[];
   totals: PayrollReport['totals'];
@@ -489,9 +488,11 @@ function GroupCard({
       <div className="card-header-row" style={{ marginBottom: 6 }}>
         <h3>{title}</h3>
       </div>
-      <p className={s.sub} style={{ marginBottom: 10 }}>
-        {note}
-      </p>
+      {note && (
+        <p className={s.sub} style={{ marginBottom: 10 }}>
+          {note}
+        </p>
+      )}
       <div className={s.scrollX}>
         <table className="data-table-clean">
           <thead>

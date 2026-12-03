@@ -78,12 +78,12 @@ const COLUMNS: {
   { key: 'vat', label: 'VAT', group: 'billed', ...money, amount: 'vat' },
   { key: 'dnTotal', label: 'DN Total', group: 'billed', ...money, amount: 'dnTotal' },
   { key: 'netProfit', label: 'Net Profit', group: 'result', ...money, amount: 'netProfit' },
-  { key: 'chea', label: 'Chea Payment', group: 'result', format: (v) => CHEA_LABEL[v] ?? v },
+  { key: 'chea', label: 'Broker Payment', group: 'result', format: (v) => CHEA_LABEL[v] ?? v },
   { key: 'mark', label: 'Mark', group: 'result' },
 ];
 /** Declare no. and net profit always show; the rarely read ones start hidden. */
 const LOCKED = ['declareNo', 'netProfit'];
-const DEFAULT_HIDDEN = ['exchangeRate', 'weekday'];
+const DEFAULT_HIDDEN = ['portCode', 'exchangeRate', 'weekday'];
 const PICKER_GROUPS = GROUPS.map((g) => ({
   ...g,
   columns: COLUMNS.filter((c) => c.group === g.key),
@@ -205,7 +205,7 @@ export function LedgerPage() {
       case 'netProfit':
         return amountCell(r.netProfit, true);
       case 'chea':
-        // No broker credit note (no clear fee): nothing to pay Chea, left blank.
+        // No broker credit note (no clear fee): nothing to pay broker, left blank.
         return r.cheaStatus !== 'NA' && <CheaPill status={r.cheaStatus} />;
       case 'mark':
         return (
@@ -299,7 +299,7 @@ export function LedgerPage() {
             className={ui.input}
             value={q.cheaStatus ?? ''}
             onChange={(e) => set('chea', e.target.value)}
-            aria-label="Chea payment"
+            aria-label="Broker payment"
           >
             <option value="">Paid &amp; unpaid</option>
             <option value="UNPAID">Unpaid</option>
@@ -372,7 +372,7 @@ export function LedgerPage() {
             />
             <StatTile label={vatHead} value={`$${m(t.vat)}`} hint="Pass-through, not profit" />
             <StatTile
-              label="Unpaid (Chea)"
+              label="Unpaid (broker)"
               value={t.unpaid}
               tone={t.unpaid > 0 ? 'warning' : undefined}
               hint={q.cheaStatus === 'UNPAID' ? 'Click to show all' : 'Click to filter'}

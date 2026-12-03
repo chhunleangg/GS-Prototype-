@@ -30,6 +30,7 @@ import { api } from '../../lib/api';
 import { fmtMoney, fmtNum } from '../../lib/format';
 import { periodLabel } from './payroll';
 import s from './Mih.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const ZERO: MihQV = { qty: 0, value: 0 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -212,9 +213,9 @@ export function MihMonthEditor({
 
   const refill = async () => {
     if (
-      !window.confirm(
+      !(await confirmDialog(
         'Replace the products, markets, materials, staff and salary with what the app has now (payroll and invoices)? Electricity, water, waste and the factory details stay as they are.',
-      )
+      ))
     )
       return;
     setRefilling(true);
@@ -237,8 +238,9 @@ export function MihMonthEditor({
     }
   };
 
-  const remove = () => {
-    if (!saved || !window.confirm(`Delete the saved MIH report for ${periodLabel(month)}?`)) return;
+  const remove = async () => {
+    if (!saved || !(await confirmDialog(`Delete the saved MIH report for ${periodLabel(month)}?`)))
+      return;
     del.mutate(saved.id, {
       onSuccess: () => {
         toast(`${periodLabel(month)} deleted.`);

@@ -92,7 +92,7 @@ function Card({
  * Shipping Plans filtered to clearance Pending / In progress (as the KPI counts them), in the
  * KPI's month when it covers one month, else every month (the plans list has no year range).
  */
-function pendingQuery(period: KpiResponse['period']) {
+export function pendingQuery(period: KpiResponse['period']) {
   const month = period.from.slice(0, 7);
   const q = new URLSearchParams({
     month: month === period.to.slice(0, 7) ? month : 'all',

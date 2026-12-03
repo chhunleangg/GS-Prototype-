@@ -24,6 +24,7 @@ import { coRouter } from './modules/co/router';
 import { analyticsRouter, overviewRouter } from './modules/analytics/router';
 import { accountingRouter } from './modules/accounting/router';
 import { staffRouter } from './modules/staff/router';
+import { gsmAdminRouter } from './modules/gsmAdmin/router';
 import { settingsRouter } from './modules/settings/router';
 import { followUpsRouter } from './modules/followups/router';
 import { documentsRouter } from './modules/documents/router';
@@ -106,6 +107,7 @@ export function createApp(): Express {
   v1.use('/overview', overviewRouter);
   v1.use('/accounting', accountingRouter);
   v1.use('/staff', staffRouter);
+  v1.use('/gsm', gsmAdminRouter);
   v1.use('/settings', settingsRouter);
   v1.use('/follow-ups', followUpsRouter);
   v1.use('/documents', documentsRouter);

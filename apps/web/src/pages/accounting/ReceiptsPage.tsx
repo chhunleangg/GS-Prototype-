@@ -13,6 +13,7 @@ import { periodCode, STATEMENT_TITLE } from './billingUi';
 import b from './Billing.module.css';
 import { icons } from '../../layout/icons';
 import { PrintLink } from '../../components/PrintLink';
+import { promptDialog } from '../../components/Dialog';
 
 /**
  * Every official receipt (payments against the clients' account statements). Receipts are
@@ -46,7 +47,7 @@ export function ReceiptsPage() {
     setParams(next, { replace: true });
   };
   const doVoid = async (r: OfficialReceipt) => {
-    const reason = window.prompt(
+    const reason = await promptDialog(
       `Cancel receipt ${r.receiptNo} (${fmtMoney(r.amount)})? It keeps its number, and the amount becomes due again on the statement.\n\nReason (kept in the audit log):`,
     );
     if (!reason) return;
@@ -61,16 +62,6 @@ export function ReceiptsPage() {
         <div className="card-header-row">
           <div>
             <h3>Official Receipts</h3>
-            <div className="create-header-desc" style={{ marginTop: 4 }}>
-              Payments received against the account statements. Record a payment from{' '}
-              <Link
-                to="/accounting/billing"
-                style={{ color: 'var(--accent-primary)', fontWeight: 600 }}
-              >
-                Invoice to Clients
-              </Link>
-              .
-            </div>
           </div>
           <div className={ui.toolbar}>
             <SearchBox

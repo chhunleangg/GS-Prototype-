@@ -1,6 +1,25 @@
 import multer from 'multer';
 import { badRequest } from './errors';
 
+/**
+ * Multer reads an uploaded file's name as Latin-1, but browsers send it as UTF-8, so a Khmer
+ * or Chinese name arrives garbled ("3-á ›á ..." for "3-លក្ខន្តិកៈ"). Re-reads it as UTF-8; a
+ * name that isn't valid UTF-8 that way is left as it came.
+ */
+export function utf8FileName(name: string): string {
+  const fixed = Buffer.from(name, 'latin1').toString('utf8');
+  return fixed.includes('\uFFFD') ? name : fixed;
+}
+
+type FileFilter = NonNullable<multer.Options['fileFilter']>;
+/** A multer fileFilter that first puts the file's name right (see utf8FileName). */
+export const utf8Filter =
+  (filter: FileFilter = (_req, _file, cb) => cb(null, true)): FileFilter =>
+  (req, file, cb) => {
+    file.originalname = utf8FileName(file.originalname);
+    filter(req, file, cb);
+  };
+
 const EXCEL_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'text/csv',
@@ -12,7 +31,7 @@ const EXCEL_TYPES = new Set([
 export const excelUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, cb) => {
+  fileFilter: utf8Filter((_req, file, cb) => {
     const ok = /\.(xlsx|csv)$/i.test(file.originalname) && EXCEL_TYPES.has(file.mimetype);
     if (ok) cb(null, true);
     else
@@ -21,7 +40,7 @@ export const excelUpload = multer({
           'Upload an .xlsx or .csv file. Old .xls files: open in Excel and "Save As" .xlsx first.',
         ),
       );
-  },
+  }),
 }).single('file');
 
 export function requireFile(file: Express.Multer.File | undefined): Express.Multer.File {

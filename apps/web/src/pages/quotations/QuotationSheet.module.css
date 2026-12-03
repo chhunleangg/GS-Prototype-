@@ -204,7 +204,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-top: 22px;
+  margin-top: 18px;
   break-inside: avoid;
 }
 .sign {
@@ -227,7 +227,7 @@
 
 @media (max-width: 700px) {
   .sheet {
-    padding: 18px 14px;
+    padding: 14px 14px;
   }
   .head {
     flex-direction: column;

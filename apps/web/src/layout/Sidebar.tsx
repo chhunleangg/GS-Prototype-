@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { NAV } from './nav';
+import { NAV, type NavItem } from './nav';
 import { icons } from './icons';
 import { useNavCounts } from './useNavCounts';
+
+/** Sidebar icons: a lighter line than elsewhere, as in the reference design. */
+const NAV_ICON = { strokeWidth: 1.75 };
 
 interface Props {
   open: boolean;
@@ -52,8 +55,11 @@ export function Sidebar({ open, onNavigate, onToggleCollapse }: Props) {
 
         <nav className="menu" id="menu">
           {NAV.map((group) => {
-            const items = group.items.filter(
-              (i) => can(i.permission) && !i.hideFor?.includes(user.role),
+            const visible = (i: NavItem) => can(i.permission) && !i.hideFor?.includes(user.role);
+            // A dropdown shows when any of its pages does (Brokerage Management's pages have
+            // their own permissions).
+            const items = group.items.filter((i) =>
+              i.children ? !i.hideFor?.includes(user.role) && i.children.some(visible) : visible(i),
             );
             if (!items.length) return null;
             return (
@@ -61,8 +67,11 @@ export function Sidebar({ open, onNavigate, onToggleCollapse }: Props) {
                 <div className="menu-heading">{group.heading}</div>
                 {items.map((item) => {
                   if (item.children) {
-                    const children = item.children.filter((c) => can(c.permission));
-                    const inside = pathname === item.to || pathname.startsWith(`${item.to}/`);
+                    const children = item.children.filter(visible);
+                    const inside =
+                      pathname === item.to ||
+                      pathname.startsWith(`${item.to}/`) ||
+                      children.some((c) => pathname === c.to || pathname.startsWith(`${c.to}/`));
                     const isOpen = openMenus[item.to] ?? inside;
                     return (
                       <div className={`menu-item-wrap${isOpen ? ' open' : ''}`} key={item.to}>
@@ -73,8 +82,8 @@ export function Sidebar({ open, onNavigate, onToggleCollapse }: Props) {
                           title={item.title}
                           onClick={() => setOpenMenus((m) => ({ ...m, [item.to]: !isOpen }))}
                         >
-                          {icons[item.icon]({})}
-                          {item.label}
+                          {icons[item.icon](NAV_ICON)}
+                          <span className="menu-label">{item.label}</span>
                           <span className="submenu-toggle">{icons.chevronDown({})}</span>
                         </button>
                         <div className="submenu acc-submenu">
@@ -90,8 +99,16 @@ export function Sidebar({ open, onNavigate, onToggleCollapse }: Props) {
                                 `submenu-item has-icon${isActive || c.alsoActive?.some((p) => pathname.startsWith(p)) ? ' active' : ''}`
                               }
                             >
-                              {icons[c.icon]({})}
-                              {c.label}
+                              {icons[c.icon](NAV_ICON)}
+                              <span className="menu-label">{c.label}</span>
+                              {c.badge && counts.data && counts.data[c.badge] > 0 && (
+                                <span
+                                  className="item-badge"
+                                  aria-label={`${counts.data[c.badge]} unread`}
+                                >
+                                  {counts.data[c.badge]}
+                                </span>
+                              )}
                             </NavLink>
                           ))}
                         </div>
@@ -110,8 +127,8 @@ export function Sidebar({ open, onNavigate, onToggleCollapse }: Props) {
                           `menu-item${item.sub ? ' submenu-item has-icon' : ''}${isActive ? ' active' : ''}`
                         }
                       >
-                        {icons[item.icon]({})}
-                        {item.label}
+                        {icons[item.icon](NAV_ICON)}
+                        <span className="menu-label">{item.label}</span>
                         {badge > 0 && (
                           <span
                             className="item-badge"

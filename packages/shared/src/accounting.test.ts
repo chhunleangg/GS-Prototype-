@@ -21,7 +21,7 @@ import {
 import { computeCutStockBalance, wouldOverImport } from './cutstock';
 import { toMoneyString, sumMoney, round2 } from './money';
 
-describe('computeLedger (Chea payment / monthly ledger row)', () => {
+describe('computeLedger (broker payment / monthly ledger row)', () => {
   it('matches declaration I 122050 (JR Apparel, commission 0)', () => {
     const r = computeLedger({
       clearFee: 982.45,

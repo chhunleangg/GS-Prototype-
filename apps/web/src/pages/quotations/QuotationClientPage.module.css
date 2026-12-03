@@ -25,7 +25,7 @@
   color: var(--text-secondary);
 }
 .note {
-  padding: 24px;
+  padding: 20px;
   color: var(--text-tertiary);
   font-size: 13px;
   text-align: center;
@@ -141,4 +141,41 @@
   margin-left: auto;
   color: var(--text-tertiary);
   font-size: 12px;
+}
+
+/* ================= Clean layout (redesign) ================= */
+.top {
+  margin-bottom: 10px;
+}
+.title h2 {
+  font-size: 18px;
+}
+.title p {
+  font-size: 12.5px;
+}
+.tabs {
+  gap: 4px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+}
+.tab {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.tabEmpty:not(.tabOn) {
+  font-weight: 500;
+}
+.portLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+.portLine .newTag {
+  border: 0;
+  padding: 0;
+  font-weight: 500;
 }

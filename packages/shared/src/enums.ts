@@ -79,7 +79,7 @@ export type CutStockCategory = (typeof CUT_STOCK_CATEGORIES)[number];
 
 export const CHEA_STATUSES = ['UNPAID', 'PAID'] as const;
 export type CheaStatus = (typeof CHEA_STATUSES)[number];
-/** A ledger row's shown Chea status: NA when it has no clear fee (nothing owed to Chea). */
+/** A ledger row's shown broker payment status: NA when it has no clear fee (nothing owed to the broker). */
 export type CheaPaymentStatus = CheaStatus | 'NA';
 
 export const BILLING_DOC_STATUSES = ['DRAFT', 'ISSUED', 'VOID'] as const;

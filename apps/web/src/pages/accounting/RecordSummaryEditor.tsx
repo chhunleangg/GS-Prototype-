@@ -56,6 +56,7 @@ import { fi } from '../plans/formIcons';
 import { SupportDocumentsModal } from '../plans/SupportDocuments';
 import s from '../creditnoted/CreditNotedEditor.module.css';
 import r from './RecordSummaryEditor.module.css';
+import { confirmDialog, promptDialog } from '../../components/Dialog';
 
 const TYPE = 'record-summaries' as const;
 const blankLine = (unit: string) => ({
@@ -293,7 +294,7 @@ function RecordSummaryEditor({
   const chooseNewUnit = async (i: number, el: HTMLSelectElement, current: string) => {
     if (el.value !== NEW_ITEM) return false;
     el.value = current; // keep showing the old choice while asking
-    const label = window.prompt('New unit')?.trim().toUpperCase();
+    const label = (await promptDialog('New unit'))?.trim().toUpperCase();
     if (!label) return true;
     setValue(`lines.${i}.unit`, label, { shouldDirty: true, shouldValidate: true });
     try {
@@ -313,7 +314,7 @@ function RecordSummaryEditor({
     setValue('quantityText', [num, unit].filter(Boolean).join(' '), { shouldDirty: true });
   /** "+ Add New" in the Quantity unit dropdown: ask, use it, and add it to the list. */
   const chooseNewQtyUnit = async () => {
-    const label = window.prompt('New quantity unit')?.trim().toUpperCase();
+    const label = (await promptDialog('New quantity unit'))?.trim().toUpperCase();
     if (!label) return;
     setQuantity(qtyNum, label);
     try {
@@ -399,12 +400,12 @@ function RecordSummaryEditor({
   const submit = () =>
     save(async (saved) => {
       if (
-        !window.confirm(
+        !(await confirmDialog(
           `Submit the record summary for ${saved.declareNo ?? (declareNo || 'this shipment')}?\n\n` +
             'It is issued and can no longer be edited. Accounting checks it in Expense to ' +
             'Clients; once checked, its lines fill the Monthly Ledger by their Type: ' +
             'Tax (INV), DIS and DN.',
-        )
+        ))
       )
         return;
       await action.mutateAsync({ action: 'issue', id: saved.id });
@@ -418,11 +419,11 @@ function RecordSummaryEditor({
     handleSubmit(async (v) => {
       if (!doc) return;
       if (
-        !window.confirm(
+        !(await confirmDialog(
           `Resubmit the record summary for ${doc.declareNo ?? 'this shipment'} to accounting?\n\n` +
             'It goes back as Request Revise. The Monthly Ledger keeps the approved INV, DIS and ' +
             'DN amounts until accounting approves the revision.',
-        )
+        ))
       )
         return;
       await action.mutateAsync({ action: 'resubmit', id: doc.id, body: v });
@@ -435,7 +436,7 @@ function RecordSummaryEditor({
   };
   const voidDoc = async () => {
     if (!doc) return;
-    const reason = window.prompt(
+    const reason = await promptDialog(
       'Why is this record summary being cancelled? (Kept in the audit log)',
     );
     if (!reason) return;
@@ -472,11 +473,11 @@ function RecordSummaryEditor({
     if (!doc) return;
     const voided = doc.status === 'VOID';
     if (
-      !window.confirm(
+      !(await confirmDialog(
         voided
           ? `Delete the cancelled record summary for ${doc.declareNo ?? 'this shipment'} for good? This can't be undone.`
           : 'Delete this draft?',
-      )
+      ))
     )
       return;
     await action.mutateAsync({ action: 'delete', id: doc.id });
@@ -594,7 +595,7 @@ function RecordSummaryEditor({
     );
   /**
    * INV / DIS / DN: frozen. They come from the Monthly Ledger (the server sends them live and
-   * ignores anything typed), given when the accountant checks the shipment's Chea payment.
+   * ignores anything typed), given when the accountant checks the shipment's broker payment.
    */
   const linked = !!defaults.accountingRecordId;
   const ledgerNo = (name: 'invNo' | 'disNo' | 'dnNo', label: string) =>
@@ -644,7 +645,6 @@ function RecordSummaryEditor({
                 )
               )}
             </h2>
-            <p>Live invoice numbers populate automatically from Monthly updates</p>
           </div>
           <div className={s.headActions}>
             {editable && !reopened && (

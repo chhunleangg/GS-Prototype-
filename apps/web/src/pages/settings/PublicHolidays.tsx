@@ -6,6 +6,7 @@ import { useToast } from '../../components/Toast';
 import { api, ApiError } from '../../lib/api';
 import { icons } from '../../layout/icons';
 import h from './PublicHolidays.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const fmt = (iso: string) => {
@@ -73,8 +74,10 @@ export function PublicHolidays({ manage }: { manage: boolean }) {
       setError(err instanceof ApiError ? err.message : 'Could not save the holiday.');
     }
   };
-  const remove = (r: PublicHoliday) => {
-    if (!window.confirm(`Remove ${r.name} (${fmt(r.holidayDate)}) from the holiday calendar?`))
+  const remove = async (r: PublicHoliday) => {
+    if (
+      !(await confirmDialog(`Remove ${r.name} (${fmt(r.holidayDate)}) from the holiday calendar?`))
+    )
       return;
     void del.mutateAsync(r.id).then(() => toast('Holiday removed.'));
   };

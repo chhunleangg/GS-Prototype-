@@ -44,7 +44,6 @@ export function CorrectDocDialog({
   return (
     <Modal
       title={`Correct ${title.toLowerCase()} ${doc.number ?? ''}`}
-      sub="For a number or date issued in error. The old and new values and your reason are kept in the audit history."
       onClose={onClose}
       width={520}
     >

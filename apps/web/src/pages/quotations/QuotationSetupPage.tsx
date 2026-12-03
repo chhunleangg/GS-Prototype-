@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   defaultMethod,
   METHOD_LABEL,
   METHODS_FOR_KIND,
   QUOTE_CHARGE_CATEGORIES,
+  factoryInputSchema,
   quotationLaneInputSchema,
   quotationRateInputSchema,
   quotationServiceInputSchema,
@@ -13,6 +14,7 @@ import {
   rateValueText,
   rateWarnings,
   sortValues,
+  type Factory,
   type QuotationRate,
   type QuotationService,
   type QuotationTemplate,
@@ -24,13 +26,14 @@ import {
 import { useAuth } from '../../auth/AuthProvider';
 import {
   useApiMutation,
+  useFactories,
   useQuotationRates,
   useQuotationServices,
   useQuotationTemplates,
 } from '../../features/admin';
 import { useLookups } from '../../features/hooks';
 import { BackLink } from '../../components/BackLink';
-import { ErrorBanner } from '../../components/ui';
+import { ErrorBanner, Modal } from '../../components/ui';
 import { NumberInput } from '../../components/NumberInput';
 import { confirmDialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
@@ -42,6 +45,7 @@ const TABS = [
   ['services', 'Services'],
   ['charges', 'Charges'],
   ['rates', 'Rates'],
+  ['factories', 'Factories'],
 ] as const;
 
 /**
@@ -73,7 +77,15 @@ export function QuotationSetupPage() {
             </NavLink>
           ))}
         </nav>
-        {tab === 'charges' ? <Charges /> : tab === 'rates' ? <Rates /> : <Services />}
+        {tab === 'charges' ? (
+          <Charges />
+        ) : tab === 'rates' ? (
+          <Rates />
+        ) : tab === 'factories' ? (
+          <Factories />
+        ) : (
+          <Services />
+        )}
       </div>
     </section>
   );
@@ -138,6 +150,8 @@ function Services() {
   const rates = useQuotationRates();
   const [f, setF] = useState<LaneForm | null>(() => (params.get('new') ? laneForm() : null));
   const [errs, setErrs] = useState<string[]>([]);
+  // Stable, so the pop-up doesn't re-run its focus effect (and steal focus) on every keystroke.
+  const close = useCallback(() => setF(null), []);
   const save = useApiMutation(
     (b: { key: string | null; body: unknown }) =>
       b.key
@@ -198,8 +212,7 @@ function Services() {
         )}
       </div>
       {f && (
-        <section className={`${w.panel} ${t.form}`}>
-          <h2>{f.key ? `Edit ${f.code}` : 'New service'}</h2>
+        <Modal title={f.key ? `Edit ${f.code}` : 'New service'} onClose={close} width={960}>
           <div className={w.grid4}>
             <Text
               id="lf-code"
@@ -314,7 +327,7 @@ function Services() {
           </fieldset>
           <Errors list={errs} error={save.error} />
           <div className={w.actions}>
-            <button type="button" className="filter-btn" onClick={() => setF(null)}>
+            <button type="button" className="filter-btn" onClick={close}>
               Cancel
             </button>
             <button
@@ -326,7 +339,7 @@ function Services() {
               Save service
             </button>
           </div>
-        </section>
+        </Modal>
       )}
       <ErrorBanner error={lanes.error} />
       <div className={w.scroll}>
@@ -447,6 +460,8 @@ function Charges() {
   const charges = useQuotationServices();
   const [f, setF] = useState<ChargeForm | null>(() => (params.get('new') ? chargeForm() : null));
   const [errs, setErrs] = useState<string[]>([]);
+  // Stable, so the pop-up doesn't re-run its focus effect (and steal focus) on every keystroke.
+  const close = useCallback(() => setF(null), []);
   const save = useApiMutation(
     (b: { id: string | null; body: unknown }) =>
       b.id
@@ -492,8 +507,7 @@ function Charges() {
         )}
       </div>
       {f && (
-        <section className={`${w.panel} ${t.form}`}>
-          <h2>{f.id ? `Edit ${f.name}` : 'New charge'}</h2>
+        <Modal title={f.id ? `Edit ${f.name}` : 'New charge'} onClose={close} width={960}>
           <div className={w.grid4}>
             <Text
               id="cf-code"
@@ -573,7 +587,7 @@ function Charges() {
           </label>
           <Errors list={errs} error={save.error} />
           <div className={w.actions}>
-            <button type="button" className="filter-btn" onClick={() => setF(null)}>
+            <button type="button" className="filter-btn" onClick={close}>
               Cancel
             </button>
             <button
@@ -585,7 +599,7 @@ function Charges() {
               Save charge
             </button>
           </div>
-        </section>
+        </Modal>
       )}
       <ErrorBanner error={charges.error ?? del.error} />
       <div className={w.scroll}>
@@ -669,6 +683,7 @@ interface RateForm {
   id: string | null;
   chargeId: string;
   clientId: string;
+  factoryId: string;
   label: string;
   unit: string;
   remark: string;
@@ -683,6 +698,7 @@ function rateForm(lane: QuotationTemplate, lines: QuotationRate[], r?: Quotation
     id: r?.id ?? null,
     chargeId: r?.chargeId ?? '',
     clientId: r?.clientId ?? '',
+    factoryId: r?.factoryId ?? '',
     label: r?.label ?? String(nextNo),
     unit: r?.unit ?? (lane.mode === 'AIR' ? 'per shipment' : 'per container'),
     remark: r?.remark ?? '',
@@ -744,6 +760,8 @@ function Rates() {
   const lines = rates.data ?? [];
   const [f, setF] = useState<RateForm | null>(null);
   const [errs, setErrs] = useState<string[]>([]);
+  // Stable, so the pop-up doesn't re-run its focus effect (and steal focus) on every keystroke.
+  const closeRate = useCallback(() => setF(null), []);
   const save = useApiMutation(
     (b: { id: string | null; body: unknown }) =>
       b.id
@@ -757,6 +775,9 @@ function Rates() {
   );
   const chargeOf = (id: string) => charges.data?.find((c) => c.id === id);
   const clientCode = (id: string | null) => lookups.data?.clients.find((c) => c.id === id)?.code;
+  const factories = useFactories();
+  const factoryName = (id: string | null | undefined) =>
+    id ? factories.data?.find((x) => x.id === id)?.name : undefined;
   const pick = (key: string) => {
     setF(null);
     setParams({ lane: key }, { replace: true });
@@ -767,6 +788,7 @@ function Rates() {
       templateKey: lane.key,
       chargeId: f.chargeId,
       clientId: f.clientId || null,
+      factoryId: f.factoryId || null,
       label: f.label,
       unit: f.unit || null,
       remark: f.remark || null,
@@ -861,7 +883,12 @@ function Rates() {
                           {r.optional && <small className={w.tag}>optional</small>}
                           {c?.passThrough && <small className={w.tag}>as per receipt</small>}
                         </td>
-                        <td>{r.clientId ? clientCode(r.clientId) : 'All'}</td>
+                        <td>
+                          {r.clientId ? clientCode(r.clientId) : 'All'}
+                          {r.factoryId && (
+                            <small className={w.tag}>{factoryName(r.factoryId)}</small>
+                          )}
+                        </td>
                         <td className={t.prices}>
                           {sortValues(r.values)
                             .map((v) => `${RATE_BASES[v.b].label} ${rateValueText(v)}`)
@@ -901,8 +928,12 @@ function Rates() {
             </div>
           )}
           {f && (
-            <div className={t.inner}>
-              <h3>{f.id ? `Edit line ${f.label}` : 'Add rate'}</h3>
+            <Modal
+              title={f.id ? `Edit line ${f.label}` : 'Add rate'}
+              sub={lane.title}
+              onClose={closeRate}
+              width={960}
+            >
               <div className={w.grid4}>
                 <div className={w.field}>
                   <label htmlFor="rf-charge">Charge</label>
@@ -948,6 +979,28 @@ function Rates() {
                     ))}
                   </select>
                   <small>Choose one only when that client has its own price.</small>
+                </div>
+                <div className={w.field}>
+                  <label htmlFor="rf-factory">Factory (trucking to / from)</label>
+                  <select
+                    id="rf-factory"
+                    className="form-select-box"
+                    value={f.factoryId}
+                    onChange={(e) => setF({ ...f, factoryId: e.target.value })}
+                  >
+                    <option value="">Any factory</option>
+                    {(factories.data ?? [])
+                      .filter((x) => x.isActive || x.id === f.factoryId)
+                      .map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                  </select>
+                  <small>
+                    For trucking: printed as “{chargeOf(f.chargeId)?.name ?? 'TRUCKING FEE'} (
+                    {factoryName(f.factoryId) ?? 'factory'})”.
+                  </small>
                 </div>
                 <Text
                   id="rf-label"
@@ -1097,7 +1150,7 @@ function Rates() {
               ))}
               <Errors list={errs} error={save.error} />
               <div className={w.actions}>
-                <button type="button" className="filter-btn" onClick={() => setF(null)}>
+                <button type="button" className="filter-btn" onClick={closeRate}>
                   Cancel
                 </button>
                 <button
@@ -1109,10 +1162,206 @@ function Rates() {
                   Save rate
                 </button>
               </div>
-            </div>
+            </Modal>
           )}
         </section>
       )}
+    </>
+  );
+}
+
+/* ------------------------------ Factories ------------------------------ */
+
+interface FactoryForm {
+  id: string | null;
+  clientId: string;
+  name: string;
+  address: string;
+  isActive: boolean;
+}
+const factoryForm = (x?: Factory): FactoryForm => ({
+  id: x?.id ?? null,
+  clientId: x?.clientId ?? '',
+  name: x?.name ?? '',
+  address: x?.address ?? '',
+  isActive: x?.isActive ?? true,
+});
+
+/**
+ * Factories goods are trucked to / from. A trucking rate can name one (Setup › Rates), and the
+ * quotation then prints it: "TRUCKING FEE (SPORTLINE – Bati, Takeo)". Any client's shipment can
+ * go to any factory (a Sportline shipment trucked to VFL uses the VFL factory's price).
+ */
+function Factories() {
+  const { can } = useAuth();
+  const toast = useToast();
+  const write = can('quotations:write');
+  const lookups = useLookups();
+  const factories = useFactories();
+  const rates = useQuotationRates();
+  const [f, setF] = useState<FactoryForm | null>(null);
+  const [errs, setErrs] = useState<string[]>([]);
+  // Stable, so the pop-up doesn't re-run its focus effect (and steal focus) on every keystroke.
+  const close = useCallback(() => setF(null), []);
+  const save = useApiMutation(
+    (b: { id: string | null; body: unknown }) =>
+      b.id
+        ? api<Factory>(`/quotations/factories/${b.id}`, { method: 'PUT', json: b.body })
+        : api<Factory>('/quotations/factories', { method: 'POST', json: b.body }),
+    [['quotations']],
+  );
+  const client = (id: string) => lookups.data?.clients.find((c) => c.id === id);
+  const priced = (id: string) => (rates.data ?? []).filter((r) => r.factoryId === id).length;
+  const onSave = async () => {
+    if (!f) return;
+    const body = {
+      clientId: f.clientId,
+      name: f.name.trim(),
+      address: f.address.trim() || null,
+      isActive: f.isActive,
+    };
+    const e = issues(factoryInputSchema.safeParse(body));
+    setErrs(e);
+    if (e.length) return;
+    await save.mutateAsync({ id: f.id, body });
+    toast('Factory saved.');
+    setF(null);
+  };
+  return (
+    <>
+      <div className={t.listHead}>
+        <p className={w.meta}>
+          Factories goods are trucked to or from. Give a trucking rate its factory in Rates, and the
+          quotation names it, e.g. TRUCKING FEE (SPORTLINE – Bati, Takeo).
+        </p>
+        {write && (
+          <button
+            type="button"
+            className="btn-create-submit"
+            onClick={() => (setF(factoryForm()), setErrs([]))}
+          >
+            New factory
+          </button>
+        )}
+      </div>
+      {f && (
+        <Modal title={f.id ? `Edit ${f.name}` : 'New factory'} onClose={close} width={640}>
+          <div className={w.grid4}>
+            <div className={w.field}>
+              <label htmlFor="ff-client">Client (owner)</label>
+              <select
+                id="ff-client"
+                className="form-select-box"
+                value={f.clientId}
+                onChange={(e) => {
+                  const c = client(e.target.value);
+                  setF({
+                    ...f,
+                    clientId: e.target.value,
+                    address: f.address || (c && 'address' in c ? String(c.address ?? '') : ''),
+                  });
+                }}
+              >
+                <option value="">Choose…</option>
+                {lookups.data?.clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Text
+              id="ff-name"
+              label="Name (printed on quotations)"
+              value={f.name}
+              ph="SPORTLINE – Bati, Takeo"
+              on={(v) => setF({ ...f, name: v })}
+            />
+          </div>
+          <div className={w.field}>
+            <label htmlFor="ff-address">Address</label>
+            <textarea
+              id="ff-address"
+              className="form-field-box"
+              rows={2}
+              value={f.address}
+              onChange={(e) => setF({ ...f, address: e.target.value })}
+            />
+          </div>
+          <label className={w.check}>
+            <input
+              type="checkbox"
+              checked={f.isActive}
+              onChange={(e) => setF({ ...f, isActive: e.target.checked })}
+            />
+            <span>Available for new rates</span>
+          </label>
+          <Errors list={errs} error={save.error} />
+          <div className={w.actions}>
+            <button type="button" className="filter-btn" onClick={close}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn-create-submit"
+              disabled={save.isPending}
+              onClick={() => void onSave()}
+            >
+              Save factory
+            </button>
+          </div>
+        </Modal>
+      )}
+      <ErrorBanner error={factories.error} />
+      <div className={w.scroll}>
+        <table className={t.list}>
+          <thead>
+            <tr>
+              <th>Factory</th>
+              <th>Client</th>
+              <th>Address</th>
+              <th>Rates</th>
+              <th>Status</th>
+              <th aria-label="Actions" />
+            </tr>
+          </thead>
+          <tbody>
+            {(factories.data ?? []).map((x) => (
+              <tr key={x.id} data-editing={f?.id === x.id || undefined}>
+                <td>
+                  <strong>{x.name}</strong>
+                </td>
+                <td>{client(x.clientId)?.code ?? '—'}</td>
+                <td>{x.address ?? ''}</td>
+                <td>{priced(x.id) || ''}</td>
+                <td>
+                  <span className={t.status} data-on={x.isActive || undefined}>
+                    {x.isActive ? 'Active' : 'Hidden'}
+                  </span>
+                </td>
+                <td className={t.rowActions}>
+                  {write && (
+                    <button
+                      type="button"
+                      className="filter-btn"
+                      onClick={() => (setF(factoryForm(x)), setErrs([]))}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {factories.data?.length === 0 && (
+              <tr>
+                <td colSpan={6} className={w.meta}>
+                  No factories yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

@@ -104,6 +104,8 @@ export interface QuoteRateLine {
   chargeId: string;
   /** A price for this client only (null = every client). */
   clientId: string | null;
+  /** Trucking to / from this factory (null = not factory-specific). */
+  factoryId: string | null;
   label: string;
   unit: string | null;
   remark: string | null;
@@ -182,9 +184,20 @@ export function rateValueText(v: RateValue): string {
     : fmtMoney(v.a);
 }
 
-/** "Trucking fee", or "Trucking fee (VFL)" for a client's own price. */
-export const chargeLabel = (charge: Pick<QuoteChargeType, 'name'>, clientCode?: string | null) =>
-  clientCode ? `${charge.name} (${clientCode})` : charge.name;
+/**
+ * "Trucking fee", "Trucking fee (VFL)" for a client's own price, or "Trucking fee (SPORTLINE –
+ * Bati, Takeo)" for a price to one factory: the factory says more than the client code.
+ */
+export const chargeLabel = (
+  charge: Pick<QuoteChargeType, 'name'>,
+  clientCode?: string | null,
+  factoryName?: string | null,
+) =>
+  factoryName
+    ? `${charge.name} (${factoryName})`
+    : clientCode
+      ? `${charge.name} (${clientCode})`
+      : charge.name;
 
 /**
  * A rate line as a rate sheet row in the port's columns: each price in its basis's column,
@@ -196,11 +209,14 @@ export function rateSheetCells(
   line: Pick<QuoteRateLine, 'values' | 'remark'>,
   charge: Pick<QuoteChargeType, 'name' | 'passThrough' | 'remark'>,
   clientCode?: string | null,
+  factoryName?: string | null,
 ): Record<string, string> {
   const desc = columns.find((c) => c.type === 'wide')?.key ?? 'desc';
   const remark = columns.find((c) => c.type === 'remark')?.key ?? 'remark';
   const nums = columns.filter((c) => c.type === 'num').map((c) => c.key);
-  const cells: Record<string, string> = { [desc]: chargeLabel(charge, clientCode) };
+  const cells: Record<string, string> = {
+    [desc]: chargeLabel(charge, clientCode, factoryName),
+  };
   if (columns.some((c) => c.key === 'ccy')) cells.ccy = 'USD';
   const other: string[] = [];
   let perShipment: string | null = null;
@@ -230,6 +246,29 @@ export function ratesForClient<T extends Pick<QuoteRateLine, 'chargeId' | 'clien
     lines.filter((l) => l.clientId && l.clientId === clientId).map((l) => l.chargeId),
   );
   return lines.filter((l) => (l.clientId ? l.clientId === clientId : !own.has(l.chargeId)));
+}
+
+/**
+ * For one shipment (an estimate): a charge priced per factory counts once, at the factory the
+ * goods are trucked to: `truckTo`, else the client's own factory, else its first factory line.
+ * A rate sheet lists every factory instead, so it doesn't call this.
+ */
+export function ratesForFactory<T extends Pick<QuoteRateLine, 'chargeId' | 'factoryId'>>(
+  lines: readonly T[],
+  truckTo: string | null,
+  ownFactoryIds: readonly string[] = [],
+): T[] {
+  const byCharge = new Map<string, T[]>();
+  for (const l of lines)
+    if (l.factoryId) byCharge.set(l.chargeId, [...(byCharge.get(l.chargeId) ?? []), l]);
+  const keep = new Set<T>();
+  for (const group of byCharge.values())
+    keep.add(
+      group.find((l) => l.factoryId === truckTo) ??
+        group.find((l) => ownFactoryIds.includes(l.factoryId!)) ??
+        group[0]!,
+    );
+  return lines.filter((l) => !l.factoryId || keep.has(l));
 }
 
 /** A priced estimate line, before it is printed. */

@@ -51,6 +51,7 @@ import {
   taxInvoiceServiceChoices,
   taxInvoiceServiceDescription,
 } from './taxInvoiceService';
+import { confirmDialog, promptDialog } from '../../components/Dialog';
 
 /** The three shipment documents: numbered from the Monthly Ledger, dated from clearance. */
 const SHIPMENT_DOCS = ['tax-invoices', 'disbursements', 'debit-notes'] as const;
@@ -298,13 +299,13 @@ function Editor({
     : [];
   const taxInvoiceCharges = taxInvoiceServiceChoices(quotationCharges);
   /** Most shipments repeat the same charges: start from an earlier document's lines. */
-  const copyLines = (src: BillingDoc) => {
+  const copyLines = async (src: BillingDoc) => {
     const filled = (watched ?? []).some((l) => l.description.trim() || Number(l.unitPrice));
     if (
       filled &&
-      !window.confirm(
+      !(await confirmDialog(
         `Replace the ${watched.length} line(s) here with the ${src.lines.length} of ${src.number ?? 'that document'}?`,
-      )
+      ))
     )
       return;
     lines.replace(
@@ -355,9 +356,9 @@ function Editor({
     if (!doc) return;
     if (isDirty) return toast('Save your changes before issuing.');
     if (
-      !window.confirm(
+      !(await confirmDialog(
         `Issue ${cfg.title} ${doc.number ?? ''}? ${isShipmentDoc(type) ? 'Its number and date are then fixed' : 'It can no longer be edited'}${cfg.numberField && type !== 'credit-notes' ? ', and its number and total go into the Monthly Ledger' : ''}.`,
-      )
+      ))
     )
       return;
     await action.mutateAsync({ action: 'issue', id: doc.id });
@@ -392,7 +393,7 @@ function Editor({
   ];
   const voidDoc = async () => {
     if (!doc) return;
-    const reason = window.prompt(
+    const reason = await promptDialog(
       'Why is this document being cancelled? It keeps its number. (Kept in the audit log)',
     );
     if (!reason) return;
@@ -400,7 +401,7 @@ function Editor({
     toast(`${cfg.title} cancelled.`);
   };
   const remove = async () => {
-    if (!doc || !window.confirm('Delete this draft?')) return;
+    if (!doc || !(await confirmDialog('Delete this draft?'))) return;
     await action.mutateAsync({ action: 'delete', id: doc.id });
     toast('Draft deleted.');
     navigate(back.to);

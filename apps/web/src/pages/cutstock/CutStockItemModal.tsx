@@ -15,6 +15,7 @@ import { useToast } from '../../components/Toast';
 import { fmtDate, fmtNum, fmtPct } from '../../lib/format';
 import { formResolver } from '../../lib/zodForm';
 import g from './CutStockItemModal.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 /** View an item's balance and import history; edit or create it (cutstock:write). */
 export function CutStockItemModal({
@@ -81,7 +82,7 @@ export function CutStockItemModal({
   });
 
   const remove = async () => {
-    if (!itemId || !window.confirm('Delete this item from the master list?')) return;
+    if (!itemId || !(await confirmDialog('Delete this item from the master list?'))) return;
     await del.mutateAsync(itemId);
     toast('Item deleted.');
     onClose();

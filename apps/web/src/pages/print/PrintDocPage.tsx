@@ -16,6 +16,7 @@ export { DebitNote, sheetClass, TaxOrDisbursement };
 const money = (v: string | number | undefined | null) =>
   Number(v ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const h = (d: BillingDoc, k: string) => d.header[k] ?? '';
+import { alertDialog } from '../../components/Dialog';
 
 /** Printable A4 view of a billing document. Use the browser's "Save as PDF" for a PDF. */
 export function PrintDocPage() {
@@ -43,7 +44,16 @@ export function PrintDocPage() {
           <button
             type="button"
             className={s.btn}
-            onClick={() => void exportInvoiceExcel(d, c).catch(() => alert('Export failed.'))}
+            onClick={() =>
+              void exportInvoiceExcel(d, c).catch(
+                () =>
+                  void alertDialog({
+                    tone: 'danger',
+                    title: 'Something went wrong',
+                    message: 'Export failed.',
+                  }),
+              )
+            }
           >
             Excel
           </button>

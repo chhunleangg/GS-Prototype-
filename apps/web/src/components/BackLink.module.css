@@ -31,7 +31,7 @@
 .row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 20px;
+  column-gap: 16px;
   align-items: center;
 }
 .row > .back {

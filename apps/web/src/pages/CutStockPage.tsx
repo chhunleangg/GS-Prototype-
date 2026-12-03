@@ -147,8 +147,8 @@ export function CutStockPage() {
                   .finally(() => setExporting(false));
               }}
               onImport={can('cutstock:write') && clientId ? () => setImporting(true) : undefined}
-              exportHint={`${client?.name ?? 'This client'}'s master list · .xlsx`}
-              importHint="CDC master list workbook · .xlsx"
+              exportLabel="Download master list to Excel"
+              importLabel="Upload master list from Excel"
             />
           </div>
         </div>

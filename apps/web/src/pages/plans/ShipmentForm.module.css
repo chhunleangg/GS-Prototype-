@@ -2,7 +2,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   /* The whole width of the screen, import and export alike (no 1400px cap). */
   width: 100%;
   padding-bottom: 8px;
@@ -236,10 +236,10 @@
 .declGrid {
   display: grid;
   grid-template-columns: repeat(var(--decl-cols, 2), minmax(0, 1fr));
-  gap: 20px 18px;
+  gap: 16px 14px;
 }
 .declPort {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 /* A later declaration's heading: "Declaration 2" and its Remove button. */
 .declHead {
@@ -295,7 +295,7 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 .stack > :global(.cx-card + .cx-card) {
   margin-top: 0;
@@ -303,13 +303,13 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  gap: 18px;
+  gap: 14px;
 }
 /* An import's first tab: General Information over Cargo on the left, Parties on the right. */
 .columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
   align-items: start;
 }
 .columns > :global(.cx-card) {
@@ -327,7 +327,7 @@
 }
 /* Open sections: no card box, the title over a rule, more room between the rows of sections. */
 .columns.open {
-  gap: 36px 48px;
+  gap: 28px 38px;
 }
 /* The containers table fits its half of the page instead of scrolling sideways. */
 .open :global(.cdc-lines-table) {
@@ -340,7 +340,7 @@
   background: none;
 }
 .open :global(.cx-card) > :global(.cx-card-head) {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   padding-bottom: 10px;
   border-bottom: 1.5px solid var(--border-strong);
 }

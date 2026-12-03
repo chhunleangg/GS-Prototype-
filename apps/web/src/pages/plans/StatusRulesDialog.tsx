@@ -42,12 +42,7 @@ export function StatusRulesDialog({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
-    <Modal
-      title="Shipment status rules"
-      sub="Choose, for each client, what has to be filled in before a shipment counts as Completed. When several are ticked, all of them are needed. Before that it is In Progress once a declaration is recorded, otherwise Pending."
-      onClose={onClose}
-      width={880}
-    >
+    <Modal title="Shipment status rules" onClose={onClose} width={880}>
       {rules.error && <ErrorBanner error={rules.error} />}
       {rules.isLoading ? (
         <p className={m.note}>Loading…</p>

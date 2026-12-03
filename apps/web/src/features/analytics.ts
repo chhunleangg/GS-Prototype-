@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type {
+  ManagementData,
+  ManagementQuery,
   AccountRow,
   ClearanceStatusRow,
   ClientRevenueRow,
@@ -94,5 +96,14 @@ export function useLiveConsignments() {
     queryKey: [...queryKeys.overview, 'live'],
     queryFn: () => api<LiveConsignment[]>('/overview/live-consignments'),
     refetchInterval: 60_000,
+  });
+}
+
+/** Management page: one month or year, with the period before for comparison. */
+export function useManagement(q: ManagementQuery) {
+  return useQuery({
+    queryKey: [...queryKeys.analytics, 'management', q],
+    queryFn: () => api<ManagementData>('/analytics/management', { query: q }),
+    placeholderData: keepPreviousData,
   });
 }

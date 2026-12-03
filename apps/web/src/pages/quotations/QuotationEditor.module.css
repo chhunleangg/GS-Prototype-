@@ -11,7 +11,7 @@
   min-width: 0;
 }
 .section {
-  padding: 24px 28px;
+  padding: 20px 22px;
 }
 .section + .section {
   border-top: 1px solid var(--border-subtle);
@@ -21,7 +21,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .sectionHead h4 {
   margin: 0;
@@ -45,7 +45,7 @@
 .fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px 20px;
+  gap: 14px 16px;
 }
 .span2 {
   grid-column: span 2;
@@ -104,7 +104,7 @@
   table-layout: fixed;
 }
 .table th {
-  padding: 10px 8px;
+  padding: 8px 8px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-subtle);
   font-size: 11.5px;
@@ -265,7 +265,7 @@
     grid-column: auto;
   }
   .section {
-    padding: 18px 16px;
+    padding: 14px 16px;
   }
 }
 
@@ -445,4 +445,184 @@
 .termHint {
   font-size: 12.5px;
   color: var(--text-tertiary);
+}
+
+/* ================= Clean layout (redesign) ================= */
+/* Tighter page rhythm: header, then one card. */
+.container {
+  gap: 12px !important;
+  padding: 0 0 20px !important;
+}
+.topBar {
+  align-items: center !important;
+  margin: 0 !important;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  font-size: 17px !important;
+}
+.section {
+  padding: 14px 16px;
+}
+.sectionHead {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.sectionHead h4 {
+  font-size: 14px;
+}
+.sectionHead p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+.headTools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.costToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+.costToggle input {
+  margin: 0;
+  accent-color: var(--accent-primary);
+}
+
+/* Details row */
+.field {
+  gap: 4px;
+}
+.field > label {
+  font-size: 12px;
+}
+.field :global(.form-field-box),
+.field :global(.form-select-box) {
+  height: 36px;
+  font-size: 13.5px;
+}
+
+/* Services: chips above the table, the first step. */
+.servicePicker {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+.servicePickerHead {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+.manageServices {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.serviceChips {
+  gap: 6px;
+}
+.serviceChip {
+  padding: 4px 10px;
+  background: var(--bg-surface);
+  font-size: 12px;
+}
+.serviceChip[data-on] {
+  background: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-surface));
+}
+
+/* Rates table: a clean sheet. Cells look like text; the box shows on hover / focus. */
+.table th {
+  padding: 7px 8px;
+  font-size: 11px;
+}
+.table td {
+  padding: 3px 4px;
+  vertical-align: middle;
+}
+.table td.no {
+  padding-top: 3px;
+}
+.table td :global(.form-field-box) {
+  min-height: 32px;
+  padding: 5px 8px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 13px;
+  line-height: 20px;
+}
+.table td input:global(.form-field-box) {
+  height: 32px;
+}
+.table tbody tr:hover td :global(.form-field-box):not(:disabled) {
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+}
+.table td :global(.form-field-box):focus {
+  border-color: var(--accent-primary) !important;
+  background: var(--bg-surface) !important;
+}
+.table td.num :global(.form-field-box) {
+  font-weight: 600;
+}
+/* Remarks: one line until clicked, then the whole text. */
+.table td textarea:global(.form-field-box) {
+  max-height: 32px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+}
+.table td textarea:global(.form-field-box):focus {
+  max-height: none;
+  white-space: pre-wrap;
+  color: var(--text-primary);
+}
+.serviceName {
+  padding: 6px 4px;
+  font-size: 13px;
+}
+.remove {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto;
+  opacity: 0;
+}
+.table tbody tr:hover .remove,
+.remove:focus-visible {
+  opacity: 1;
+}
+.costLine {
+  margin-top: 2px;
+}
+.costInput {
+  min-height: 26px !important;
+  height: 26px !important;
+}
+.addRow {
+  margin-top: 8px;
+  padding: 7px;
+  font-size: 12.5px;
+}
+
+/* Terms */
+.terms p {
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 2;
+}
+.terms :global(.form-field-box).termInput,
+.terms :global(.form-field-box).termDate {
+  height: 30px;
+  padding: 4px 8px;
 }

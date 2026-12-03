@@ -18,6 +18,7 @@ import { InvoiceManagement } from './settings/InvoiceManagement';
 import { useToast } from '../components/Toast';
 import { ApiError, api } from '../lib/api';
 import { queryKeys } from '../lib/queryKeys';
+import { confirmDialog } from '../components/Dialog';
 
 // The sidebar's Settings dropdown (layout/nav.ts) lists the same sections.
 const TABS = [
@@ -118,12 +119,10 @@ function Workspace({ tab }: { tab: Exclude<Tab, 'profile'> }) {
 
 function Card({
   title,
-  sub,
   children,
   action,
 }: {
   title: string;
-  sub?: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
@@ -132,11 +131,6 @@ function Card({
       <div className="card-header-row">
         <div>
           <h3>{title}</h3>
-          {sub && (
-            <div className="create-header-desc" style={{ marginTop: 4 }}>
-              {sub}
-            </div>
-          )}
         </div>
         {action}
       </div>
@@ -165,10 +159,7 @@ function Ports({ manage }: { manage: boolean }) {
     INVALIDATE,
   );
   return (
-    <Card
-      title="Customs ports"
-      sub="Used for clearance ports, declarations, and the Port of Discharge charts (short name)."
-    >
+    <Card title="Customs ports">
       <ErrorBanner error={add.error ?? patch.error} />
       {manage && (
         <div className={ui.toolbar} style={{ marginBottom: 14 }}>
@@ -404,8 +395,8 @@ function PortRow({
               title={p.shipments > 0 ? 'In use: untick Active to hide it instead' : 'Delete'}
               aria-label={`Delete port ${p.code}`}
               disabled={del.isPending}
-              onClick={() =>
-                window.confirm(`Delete port ${p.code} (${p.name})? This can't be undone.`) &&
+              onClick={async () =>
+                (await confirmDialog(`Delete port ${p.code} (${p.name})? This can't be undone.`)) &&
                 void del
                   .mutateAsync(undefined)
                   .then(() => toast(`Port ${p.code} deleted.`))
@@ -435,10 +426,7 @@ function Forwarders({ manage }: { manage: boolean }) {
     INVALIDATE,
   );
   return (
-    <Card
-      title="Forwarders"
-      sub="Inactive entries disappear from dropdowns but stay on past shipments."
-    >
+    <Card title="Forwarders">
       <ErrorBanner error={add.error ?? patch.error} />
       {manage && (
         <div className={ui.toolbar} style={{ marginBottom: 14 }}>
@@ -603,8 +591,8 @@ function ForwarderRow({
               title={f.shipments > 0 ? 'In use: untick Active to hide it instead' : 'Delete'}
               aria-label={`Delete forwarder ${f.name}`}
               disabled={del.isPending}
-              onClick={() =>
-                window.confirm(`Delete forwarder ${f.name}? This can't be undone.`) &&
+              onClick={async () =>
+                (await confirmDialog(`Delete forwarder ${f.name}? This can't be undone.`)) &&
                 void del
                   .mutateAsync(undefined)
                   .then(() => toast(`Forwarder ${f.name} deleted.`))
@@ -637,10 +625,7 @@ function SimpleList({ kind, manage }: { kind: 'forwarders' | 'consignees'; manag
   const rows = kind === 'forwarders' ? s.forwarders : s.consignees;
   const label = kind === 'forwarders' ? 'Forwarder' : 'Consignee';
   return (
-    <Card
-      title={`${label}s`}
-      sub="Inactive entries disappear from dropdowns but stay on past shipments."
-    >
+    <Card title={`${label}s`}>
       <ErrorBanner error={add.error ?? patch.error} />
       {manage && (
         <div className={ui.toolbar} style={{ marginBottom: 14 }}>
@@ -753,10 +738,7 @@ function Lists({ manage }: { manage: boolean }) {
     INVALIDATE,
   );
   return (
-    <Card
-      title="Dropdown lists"
-      sub="Replace the prototype's “Add New” lists that were stored only in one browser."
-    >
+    <Card title="Dropdown lists">
       <ErrorBanner error={add.error ?? patch.error ?? del.error} />
       <div className={ui.toolbar} style={{ marginBottom: 14 }}>
         <select
@@ -830,8 +812,9 @@ function Lists({ manage }: { manage: boolean }) {
                         title="Delete"
                         aria-label={`Delete ${v.label}`}
                         disabled={del.isPending}
-                        onClick={() =>
-                          window.confirm(`Delete “${v.label}”?`) && void del.mutateAsync(v.id)
+                        onClick={async () =>
+                          (await confirmDialog(`Delete “${v.label}”?`)) &&
+                          void del.mutateAsync(v.id)
                         }
                       >
                         {icons.trash({})}

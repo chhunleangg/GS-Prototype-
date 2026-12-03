@@ -150,6 +150,31 @@ accountingRouter.get('/eligible/:type', async (req, res) => {
   );
 });
 
+/**
+ * A shipment chosen for a tax invoice, DIS or debit note that isn't in the Monthly Ledger yet
+ * (no record summary): its ledger entry is made now (amounts 0), so the document can go on it.
+ */
+accountingRouter.post(
+  '/eligible/:type/prepare',
+  requirePermission('accounting:write'),
+  async (req, res) => {
+    parse(z.object({ type: z.enum(['tax-invoices', 'disbursements', 'debit-notes']) }), req.params);
+    const { declarationId } = parse(
+      z.object({ declarationId: z.string().uuid('Choose a declaration') }),
+      req.body,
+    );
+    const [d] = await queryRows<{ clientId: string }>(
+      db,
+      sql`SELECT s.client_id AS "clientId" FROM customs_declarations d
+          JOIN shipments s ON s.id = d.shipment_id AND s.deleted_at IS NULL
+          WHERE d.id = ${declarationId}`,
+    );
+    if (!d) throw notFound('Declaration');
+    assertClientVisible(req, d.clientId, 'Declaration');
+    res.json({ recordId: await ledger.ledgerEntryFor(declarationId, req) });
+  },
+);
+
 accountingRouter.get('/ledger/export.xlsx', async (req, res) => {
   const q = parse(ledgerListQuerySchema, { ...req.query, page: 1 });
   const period = q.month ?? q.year ?? 'all';
@@ -197,7 +222,7 @@ accountingRouter.get('/ledger/export.xlsx', async (req, res) => {
     [vatHeader, 10, (r) => Number(r.vat)],
     ['DN Total', 11, (r) => Number(r.dnTotal)],
     ['Net Profit', 12, (r) => Number(r.netProfit)],
-    ['Chea', 9, (r) => (r.cheaStatus === 'NA' ? 'N/A' : r.cheaStatus)],
+    ['Broker', 9, (r) => (r.cheaStatus === 'NA' ? 'N/A' : r.cheaStatus)],
     ['Mark', 18, (r) => r.mark],
   ];
   ws.columns = cols.map(([header, width]) => ({ header, width }));
@@ -279,7 +304,7 @@ accountingRouter.delete('/ledger/:id', requirePermission('accounting:write'), as
   res.status(204).end();
 });
 
-/* ---------- Clear fee payments to Chea (a month paid in one or more parts) ---------- */
+/* ---------- Clear fee payments to the broker (a month paid in one or more parts) ---------- */
 accountingRouter.get('/clear-fee-payments', async (req, res) => {
   const { month } = parse(clearFeePaymentsQuerySchema, req.query);
   res.json(await clearFee.clearFeeMonth(month, scopeClients(req)));
@@ -458,6 +483,18 @@ accountingRouter.get(
     res.json(await docs.listRecordSummaryReview({ ...q, clientIds: scopeClients(req) }));
   },
 );
+/** Credit Note page headline: the broker's expenses, approved, paid and still to pay. */
+accountingRouter.get('/credit-notes/summary', async (req, res) => {
+  const {
+    page: _p,
+    pageSize: _s,
+    q: _q,
+    status: _st,
+    ...q
+  } = parse(creditNoteListQuerySchema, req.query);
+  if (q.clientId) assertClientAllowed(req, q.clientId);
+  res.json(await docs.brokerExpenseSummary({ ...q, clientIds: scopeClients(req) }));
+});
 /** Sidebar → Credit Note: every credit note (drafts too) with shipment details. */
 accountingRouter.get('/credit-notes/list', async (req, res) => {
   const q = parse(creditNoteListQuerySchema, req.query);
@@ -554,6 +591,36 @@ accountingRouter.post(
     res.status(201).json(await billing.createDrafts(clientId, input, req));
   },
 );
+/**
+ * One shipment's Tax Invoice, Disbursement and Debit Note drafts at once, by its ledger entry
+ * or (not in the Monthly Ledger yet) its declaration.
+ */
+accountingRouter.post('/billing/set', requirePermission('accounting:write'), async (req, res) => {
+  const body = parse(
+    z
+      .object({
+        recordId: z.string().uuid().optional(),
+        declarationId: z.string().uuid().optional(),
+      })
+      .refine((b) => b.recordId || b.declarationId, 'Choose a shipment'),
+    req.body,
+  );
+  let recordId = body.recordId;
+  if (recordId) {
+    assertClientVisible(req, (await ledger.getLedger(recordId)).clientId, 'Ledger entry');
+  } else {
+    const [d] = await queryRows<{ clientId: string }>(
+      db,
+      sql`SELECT s.client_id AS "clientId" FROM customs_declarations d
+          JOIN shipments s ON s.id = d.shipment_id AND s.deleted_at IS NULL
+          WHERE d.id = ${body.declarationId}`,
+    );
+    if (!d) throw notFound('Declaration');
+    assertClientVisible(req, d.clientId, 'Declaration');
+    recordId = await ledger.ledgerEntryFor(body.declarationId!, req);
+  }
+  res.status(201).json(await billing.createSetFor(recordId, req));
+});
 /** Declarations whose agency invoice / THC can be billed in this (earlier) month. */
 accountingRouter.get('/billing/:clientId/agency-candidates', async (req, res) => {
   const { clientId } = parse(clientParam, req.params);

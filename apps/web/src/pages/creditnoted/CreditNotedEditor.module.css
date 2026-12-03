@@ -24,7 +24,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 16px 16px;
   border-bottom: 1px solid var(--border-subtle);
   box-shadow: inset 3px 0 0 var(--accent-primary);
 }
@@ -332,7 +332,7 @@
 .totalRow {
   display: flex;
   justify-content: flex-end;
-  gap: 18px;
+  gap: 14px;
   margin-top: 12px;
   font-size: 13px;
   font-weight: 600;
@@ -354,7 +354,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 24px;
+  padding: 20px;
   background: var(--bg-subtle);
   display: flex;
   justify-content: center;

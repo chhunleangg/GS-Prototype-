@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router-dom';
 import { ApiError } from './lib/api';
 import { AuthProvider } from './auth/AuthProvider';
 import { ToastProvider } from './components/Toast';
+import { DialogHost } from './components/Dialog';
 import { router } from './router';
 import './lib/khmerFont';
 import './lib/datePicker';
@@ -15,6 +16,7 @@ import './styles/tokens.css';
 import './styles/prototype.css';
 import './styles/app.css';
 import './styles/buttons.css';
+import './styles/density.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,6 +35,7 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <ToastProvider>
           <RouterProvider router={router} />
+          <DialogHost />
         </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>

@@ -20,6 +20,7 @@ import f from '../plans/ShipmentForm.module.css';
 import { FleetDocs } from './FleetDocs';
 import { expiryText, expiryTone } from './fleetUi';
 import d from './Drivers.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const ExpiryCell = ({ iso }: { iso: string | null }) => {
   if (!iso) return <span className={d.muted}>-</span>;
@@ -172,7 +173,8 @@ function VehicleModal({ vehicle, onClose }: { vehicle: VehicleRow | null; onClos
     () => setTab(0),
   );
   const remove = async () => {
-    if (!vehicle || !window.confirm(`Remove ${vehicle.plateNo}? Past trips are kept.`)) return;
+    if (!vehicle || !(await confirmDialog(`Remove ${vehicle.plateNo}? Past trips are kept.`)))
+      return;
     await del.mutateAsync(vehicle.id);
     toast('Truck removed.');
     onClose();
@@ -199,11 +201,7 @@ function VehicleModal({ vehicle, onClose }: { vehicle: VehicleRow | null; onClos
   return (
     <Modal
       title={vehicle ? vehicle.plateNo : 'New truck'}
-      sub={
-        vehicle
-          ? `${VEHICLE_KIND_LABEL[vehicle.kind]} · ${vehicle.trips} trips`
-          : 'Add the truck, then its documents.'
-      }
+      sub={vehicle ? `${VEHICLE_KIND_LABEL[vehicle.kind]} · ${vehicle.trips} trips` : undefined}
       onClose={onClose}
       width={760}
     >

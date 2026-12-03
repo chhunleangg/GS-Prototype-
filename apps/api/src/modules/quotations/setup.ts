@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  factoryInputSchema,
   laneColumns,
   quotationLaneInputSchema,
   quotationRateInputSchema,
@@ -9,13 +10,19 @@ import {
   templateDirection,
   templateMode,
   toEnglish,
+  type Factory,
   type QuotationRate,
   type QuotationService,
   type QuotationTemplate,
   type RateValue,
 } from '@gs/shared';
 import { db, type Tx } from '../../db/client';
-import { quotationRates, quotationServices, quotationTemplates } from '../../db/schema';
+import {
+  factories,
+  quotationRates,
+  quotationServices,
+  quotationTemplates,
+} from '../../db/schema';
 import { syncTemplateRows } from '../../db/quotationServices';
 import { requirePermission } from '../../middleware/auth';
 import { parse } from '../../lib/validate';
@@ -323,6 +330,80 @@ quotationSetupRouter.delete('/services/:serviceId', write, async (req, res) => {
   res.status(204).end();
 });
 
+/* ---------------------------- Factories ---------------------------- */
+
+const factoryColumns = {
+  id: factories.id,
+  clientId: factories.clientId,
+  name: factories.name,
+  address: factories.address,
+  isActive: factories.isActive,
+  sortOrder: factories.sortOrder,
+};
+const factoryParam = z.object({ factoryId: z.string().uuid() });
+
+/** Every factory, active first, by name. */
+quotationSetupRouter.get('/factories', async (_req, res) => {
+  res.json(
+    (await db
+      .select(factoryColumns)
+      .from(factories)
+      .orderBy(sql`${factories.isActive} desc`, asc(factories.name))) as Factory[],
+  );
+});
+
+const nameTaken = (e: unknown) =>
+  (e as { code?: string; cause?: { code?: string } })?.code === '23505' ||
+  (e as { cause?: { code?: string } })?.cause?.code === '23505';
+
+quotationSetupRouter.post('/factories', write, async (req, res) => {
+  const v = parse(factoryInputSchema, req.body);
+  try {
+    const row = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(factories).values(v).returning(factoryColumns);
+      await audit(
+        tx,
+        { action: 'CREATE', entity: 'factory', entityId: created!.id, after: created },
+        req,
+      );
+      return created!;
+    });
+    res.status(201).json(row);
+  } catch (e) {
+    if (nameTaken(e)) throw conflict(`A factory named “${v.name}” already exists`);
+    throw e;
+  }
+});
+
+quotationSetupRouter.put('/factories/:factoryId', write, async (req, res) => {
+  const { factoryId } = parse(factoryParam, req.params);
+  const v = parse(factoryInputSchema, req.body);
+  try {
+    const row = await db.transaction(async (tx) => {
+      const [before] = await tx
+        .select(factoryColumns)
+        .from(factories)
+        .where(eq(factories.id, factoryId));
+      if (!before) throw notFound('Factory');
+      const [updated] = await tx
+        .update(factories)
+        .set({ ...v, updatedAt: new Date() })
+        .where(eq(factories.id, factoryId))
+        .returning(factoryColumns);
+      await audit(
+        tx,
+        { action: 'UPDATE', entity: 'factory', entityId: factoryId, before, after: updated },
+        req,
+      );
+      return updated!;
+    });
+    res.json(row);
+  } catch (e) {
+    if (nameTaken(e)) throw conflict(`A factory named “${v.name}” already exists`);
+    throw e;
+  }
+});
+
 /* ------------------------------ Rates ------------------------------ */
 
 const rateColumns = {
@@ -330,6 +411,7 @@ const rateColumns = {
   templateKey: quotationRates.templateKey,
   chargeId: quotationRates.chargeId,
   clientId: quotationRates.clientId,
+  factoryId: quotationRates.factoryId,
   label: quotationRates.label,
   unit: quotationRates.unit,
   remark: quotationRates.remark,
@@ -397,6 +479,7 @@ quotationSetupRouter.post('/rates', write, async (req, res) => {
         templateKey: v.templateKey,
         chargeId: v.chargeId,
         clientId: v.clientId,
+        factoryId: v.factoryId,
         label: v.label,
         unit: v.unit,
         remark: v.remark ? toEnglish(v.remark) || null : null,
@@ -432,6 +515,7 @@ quotationSetupRouter.put('/rates/:rateId', write, async (req, res) => {
         templateKey: v.templateKey,
         chargeId: v.chargeId,
         clientId: v.clientId,
+        factoryId: v.factoryId,
         label: v.label,
         unit: v.unit,
         remark: v.remark ? toEnglish(v.remark) || null : null,

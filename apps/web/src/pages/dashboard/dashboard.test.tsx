@@ -2,12 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import type { KpiResponse, PortRow } from '@gs/shared';
+import type { KpiResponse } from '@gs/shared';
 import { changePct, niceMax, HBarList } from './parts';
 
-const portsData: { data: PortRow[] | undefined } = { data: undefined };
 vi.mock('../../features/analytics', () => ({
-  usePorts: () => ({ data: portsData.data, isLoading: false, error: null }),
+  useLiveConsignments: () => ({ data: [], isLoading: false, error: null }),
 }));
 // Recharts needs a sized container; the KPI sparkline is decorative, so stub it out in jsdom.
 vi.mock('recharts', async (orig) => ({
@@ -15,7 +14,7 @@ vi.mock('recharts', async (orig) => ({
   ResponsiveContainer: () => null,
 }));
 
-const { PortCard, KpiRow } = await import('./OverviewCards');
+const { KpiRow } = await import('./OverviewCards');
 
 describe('dashboard helpers', () => {
   it('changePct', () => {
@@ -38,38 +37,6 @@ describe('dashboard helpers', () => {
     );
     const fills = container.querySelectorAll<HTMLElement>('.an-hbar-fill');
     expect([fills[0]!.style.width, fills[1]!.style.width]).toEqual(['100%', '50%']);
-  });
-});
-
-describe('PortCard', () => {
-  it('groups ports beyond the top 4 into OTHERS and shows shipment counts', () => {
-    const p = (shortName: string, imports: number): PortRow => ({
-      id: shortName,
-      code: shortName,
-      name: shortName,
-      shortName,
-      imports,
-      exports: 0,
-      total: imports,
-    });
-    portsData.data = [
-      p('SIHANOUKVILLE', 50),
-      p('OLAIR', 20),
-      p('KTI', 10),
-      p('PNH PORT', 15),
-      p('UNION', 5),
-      p('TECHO', 3),
-    ];
-    render(<PortCard filters={{ from: '2026-01-01', to: '2026-12-31' }} />);
-    const labels = [...document.querySelectorAll('.port-bar-label')].map((e) => e.textContent);
-    expect(labels).toEqual(['SIHANOUKVILLE', 'OLAIR', 'PNH PORT', 'KTI', 'OTHERS']);
-    const values = [...document.querySelectorAll('.port-bar-value')].map((e) => e.textContent);
-    expect(values).toEqual(['50', '20', '15', '10', '8']);
-  });
-  it('shows an empty state when there are no shipments', () => {
-    portsData.data = [];
-    render(<PortCard filters={{ from: '2026-01-01', to: '2026-12-31' }} />);
-    expect(screen.getByText('No shipments in this period')).toBeInTheDocument();
   });
 });
 

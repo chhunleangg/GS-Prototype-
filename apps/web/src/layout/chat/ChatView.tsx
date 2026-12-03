@@ -34,6 +34,7 @@ import { fmtFileSize } from '../../lib/format';
 import { icons } from '../icons';
 import { ChatAvatar, dayLabel, msgTime } from './parts';
 import c from './Chat.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const errorText = (e: unknown) =>
   e instanceof ApiError ? e.message : 'Something went wrong. Try again.';
@@ -267,7 +268,7 @@ export function ChatView({
   };
 
   const remove = async (m: ChatMessageRow) => {
-    if (!window.confirm('Delete this message for everyone?')) return;
+    if (!(await confirmDialog('Delete this message for everyone?'))) return;
     try {
       await chatApi.remove(m.id);
       setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, deleted: true } : x)));

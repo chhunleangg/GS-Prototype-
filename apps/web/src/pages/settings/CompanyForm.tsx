@@ -152,7 +152,6 @@ export function CompanyForm({
           </span>
           <div>
             <h3>Workspace &amp; company</h3>
-            <p>Printed on tax invoices, disbursements and other documents.</p>
           </div>
         </div>
         <div className={s.headActions}>

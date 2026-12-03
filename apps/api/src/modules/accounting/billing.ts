@@ -31,7 +31,7 @@ import { db, type DbOrTx } from '../../db/client';
 import { clients, officialReceipts } from '../../db/schema';
 import { audit } from '../../lib/audit';
 import { clientCondition } from '../../lib/clientScope';
-import { businessRule, conflict, notFound } from '../../lib/errors';
+import { AppError, businessRule, conflict, notFound } from '../../lib/errors';
 import { isoTs, likePattern, paginate, queryRows, toPaginated, whereAll } from '../../lib/listing';
 import { formatNumber, nextNumber } from '../../lib/numbering';
 import { parse } from '../../lib/validate';
@@ -96,7 +96,7 @@ interface LedgerPart {
   vat: string;
   disTotal: string;
   dnTotal: string;
-  /** Approved through Chea Payments: its numbers are for documents made here, not typed ones. */
+  /** Approved through Broker Payments: its numbers are for documents made here, not typed ones. */
   fromChea: boolean;
 }
 interface DocPart extends BillingDocSlot {
@@ -497,6 +497,66 @@ export async function createDrafts(
   return { created };
 }
 
+const SET_LABEL: Record<BillingPackType, string> = {
+  'tax-invoices': 'Tax invoice',
+  disbursements: 'Disbursement',
+  'debit-notes': 'Debit note',
+};
+
+/**
+ * One shipment's whole invoice set at once: its Tax Invoice, Disbursement and Debit Note
+ * drafts, each filled as "+ New" fills it (the shipment's details, a checked record summary's
+ * lines, else the ledger amounts / quotation, else the client's last document of the type).
+ * Works with or without a record summary; a shipment without numbers takes them now. A type
+ * it already has, or one its approved summary says isn't billed, is skipped with the reason.
+ */
+export async function createSetFor(
+  recordId: string,
+  req: Request,
+): Promise<{
+  created: { type: BillingPackType; id: string; number: string | null }[];
+  skipped: { type: BillingPackType; reason: string }[];
+}> {
+  const created: { type: BillingPackType; id: string; number: string | null }[] = [];
+  const skipped: { type: BillingPackType; reason: string }[] = [];
+  for (const type of BILLING_PACK_TYPES) {
+    const [live] = await queryRows<{ id: string }>(
+      db,
+      sql`SELECT id FROM ${sql.raw(DOC_TABLE[type])}
+          WHERE accounting_record_id = ${recordId} AND status <> 'VOID' LIMIT 1`,
+    );
+    if (live) {
+      skipped.push({ type, reason: `${SET_LABEL[type]} already made` });
+      continue;
+    }
+    const draft = await prefill(type, recordId);
+    if (!(draft.lines as unknown[] | undefined)?.length) {
+      const prev = await previousLines(type, draft.clientId as string, recordId);
+      if (prev) {
+        const quoted = await applyQuotationRatesToRecord(recordId, prev.lines);
+        draft.lines = quoted.lines;
+        draft.quotation = quoted.quotation;
+      }
+    }
+    if (!(draft.lines as unknown[] | undefined)?.length) {
+      skipped.push({ type, reason: `${SET_LABEL[type]}: nothing to start from, make it by hand` });
+      continue;
+    }
+    try {
+      const values = parse(BILLING_DOC_SCHEMAS[type] as z.ZodType, draft) as Parameters<
+        typeof createDoc
+      >[1];
+      const id = await createDoc(type, values, req);
+      created.push({ type, id, number: (await getDoc(type, id)).number });
+    } catch (err) {
+      // e.g. its approved record summary has no processing fee: no tax invoice for it.
+      if (err instanceof AppError && err.status < 500) skipped.push({ type, reason: err.message });
+      else throw err;
+    }
+  }
+  return { created, skipped };
+}
+
 const DOC_TABLE: Record<BillingPackType, string> = {
   'tax-invoices': 'tax_invoices',
   disbursements: 'disbursements',
@@ -507,7 +567,7 @@ const DOC_TABLE: Record<BillingPackType, string> = {
  * A record summary checked in Expense to Clients: the shipment's Tax Invoice, Disbursement and
  * Debit Note drafts are made for it, filled from the ledger and the summary's lines, so nobody
  * has to press "Create draft". A type the shipment already has (draft or issued), one with
- * nothing to bill, or one whose number the ledger hasn't given yet (Chea payment not checked:
+ * nothing to bill, or one whose number the ledger hasn't given yet (broker payment not checked:
  * its draft is made when it is) is left alone. Nothing without a checked record summary.
  */
 export async function autoDraftsFor(recordId: string, req: Request): Promise<string[]> {

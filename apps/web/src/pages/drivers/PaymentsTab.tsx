@@ -14,6 +14,7 @@ import { fmtDate, fmtMoney } from '../../lib/format';
 import { formResolver } from '../../lib/zodForm';
 import { today } from './fleetUi';
 import d from './Drivers.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 /** What each driver is owed (trip costs − payments), and the payments made. */
 export function PaymentsTab({ drivers }: { drivers: DriverRow[] }) {
@@ -115,9 +116,9 @@ export function PaymentsTab({ drivers }: { drivers: DriverRow[] }) {
                     type="button"
                     className={d.linkBtn}
                     data-danger="true"
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(
+                        await confirmDialog(
                           `Delete the ${fmtMoney(p.amount)} payment to ${p.driverName}?`,
                         )
                       )
@@ -166,9 +167,7 @@ export function PaymentModal({ driverId, onClose }: { driverId: string; onClose:
   return (
     <Modal
       title="Record payment"
-      sub={
-        picked ? `${picked.fullName} · owed ${fmtMoney(picked.balance)}` : 'Money paid to a driver'
-      }
+      sub={picked ? `${picked.fullName} · owed ${fmtMoney(picked.balance)}` : undefined}
       onClose={onClose}
       width={560}
     >

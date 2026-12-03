@@ -158,7 +158,7 @@ export interface ClientRevenueRow {
   name: string;
   /** Billed ledger entries (one per customs declaration); every figure below is from these. */
   entries: number;
-  /** Billed entries Chea hasn't been paid for yet. */
+  /** Billed entries broker hasn't been paid for yet. */
   unpaid: number;
   /** Entries with costs but nothing billed yet (INV + DIS + DN = 0): left out of the figures. */
   unbilled: number;
@@ -213,4 +213,109 @@ export interface LiveConsignment {
   eta: string | null;
   status: ShipmentStatus;
   clearanceStatus: ClearanceStatus;
+}
+
+/** Management page: the period and filters (month YYYY-MM, or a whole year). */
+export const managementQuerySchema = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM')
+    .optional(),
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+  clientId: z.string().uuid().optional(),
+  direction: z.enum(['IMPORT', 'EXPORT']).optional(),
+});
+export type ManagementQuery = z.input<typeof managementQuerySchema>;
+
+/** Money figures: present only for roles with accounting:read (else null). */
+export interface ManagementMoney {
+  revenue: string;
+  costs: string;
+  profit: string;
+}
+
+export interface ManagementData {
+  period: { from: string; to: string; label: string };
+  previous: { from: string; to: string; label: string };
+  /** Money figures are included (accounting:read). */
+  money: boolean;
+  kpis: {
+    shipments: number;
+    prevShipments: number;
+    completed: number;
+    /** On time: imports arrived by ETA (ATA ≤ ETA), exports left by ETD (ATD ≤ ETD). */
+    onTimePct: number | null;
+    prevOnTimePct: number | null;
+    /** Shipments with both dates, the base of the on-time rate. */
+    measured: number;
+    /** Follow-up steps finished by their due date, of those finished in the period. */
+    stepsOnTimePct: number | null;
+    revenue: string | null;
+    prevRevenue: string | null;
+    costs: string | null;
+    profit: string | null;
+    prevProfit: string | null;
+    marginPct: number | null;
+    /** Revenue ÷ billed shipments. */
+    avgRevenue: string | null;
+  };
+  byStatus: { status: string; shipments: number }[];
+  /** FCL, LCL, AIR, LAND. */
+  byMode: ({ mode: string; shipments: number } & Partial<ManagementMoney>)[];
+  byPort: ({
+    port: string;
+    shipments: number;
+    onTimePct: number | null;
+  } & Partial<ManagementMoney>)[];
+  byClient: ({
+    code: string;
+    name: string;
+    shipments: number;
+    completed: number;
+    onTimePct: number | null;
+    marginPct: number | null;
+  } & Partial<ManagementMoney>)[];
+  /**
+   * The clearance chain step by step (where the days go), and each staff member's follow-up
+   * steps: done by the due date or late, with the document steps on their own.
+   */
+  process: {
+    stages: {
+      key: 'docs' | 'permit' | 'clearance' | 'delivery' | 'exportDecl';
+      label: string;
+      /** Shipments in the period this step applies to, and how many have the dates recorded. */
+      total: number;
+      measured: number;
+      /** Average days (lead time before ETA / ETD, or days taken after ATA / clearance). */
+      avgDays: number | null;
+      /** Of the measured, how many met the target. */
+      onTimePct: number | null;
+      /** e.g. "≥ 3 days before ETA", "≤ 2 days". */
+      target: string;
+    }[];
+    staff: {
+      name: string;
+      steps: number;
+      done: number;
+      doneOnTimePct: number | null;
+      avgDaysLate: number | null;
+      overdueNow: number;
+      docSteps: number;
+      docOnTimePct: number | null;
+    }[];
+    /** Follow-up steps nobody is assigned to. */
+    unassigned: { steps: number; overdueNow: number };
+  };
+  /** Every month of the year: volume, on-time, costs and (accounting) revenue and profit. */
+  monthly: {
+    month: string;
+    shipments: number;
+    onTimePct: number | null;
+    brokerFee: string | null;
+    thc: string | null;
+    commission: string | null;
+    other: string | null;
+    revenue: string | null;
+    profit: string | null;
+  }[];
 }

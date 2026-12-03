@@ -73,7 +73,7 @@ export function DraftsModal({
   return (
     <Modal
       title="Create missing drafts"
-      sub={`${clientCode} · ${monthName(month)}: for each shipment without the document, filled from the shipment (customer, HBL, container, weights, POL/POD).`}
+      sub={`${clientCode} · ${monthName(month)}`}
       onClose={onClose}
       width={620}
     >
@@ -342,7 +342,7 @@ export function AgencyDisModal({
   return (
     <Modal
       title="Invoice/THC DIS"
-      sub={`${clientCode} · ${monthName(month)}: bill a shipment's agency invoice / THC in this month, before its declaration. Its tax invoice, other disbursements and debit note follow in the declare month.`}
+      sub={`${clientCode} · ${monthName(month)}`}
       onClose={onClose}
       width={620}
     >

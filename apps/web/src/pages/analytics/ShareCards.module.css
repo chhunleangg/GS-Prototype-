@@ -53,7 +53,7 @@
 .flowBody {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
   min-height: 180px;
 }
 .ringWrap {
@@ -99,7 +99,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
 }
 .tiles {

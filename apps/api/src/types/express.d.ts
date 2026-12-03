@@ -11,6 +11,8 @@ declare global {
         clientIds: string[] | null;
         /** Sections with their own client access, replacing clientIds there. */
         clientScopes: ClientScopes;
+        /** The sign-in this token belongs to (its refresh-token family); null on older tokens. */
+        sessionId: string | null;
       };
     }
   }

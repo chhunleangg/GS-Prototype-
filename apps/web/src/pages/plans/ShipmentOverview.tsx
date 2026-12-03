@@ -324,7 +324,6 @@ export function ShipmentOverview({
             <header className={s.head}>
               <div>
                 <h3 id="ov-todo">What&apos;s left to finish</h3>
-                <p>The current stage&apos;s missing data, then cross-checks on the plan</p>
               </div>
               <span className={issues ? s.badgeAmber : s.badgeGreen}>
                 {issues ? `${issues} to fix` : 'All clear'}
@@ -383,7 +382,6 @@ export function ShipmentOverview({
               <header className={s.head}>
                 <div>
                   <h3 id="ov-docs">Declaration documents</h3>
-                  <p>One complete set per shipment, uploaded once and kept with the declaration</p>
                 </div>
                 <span
                   className={
@@ -500,7 +498,6 @@ export function ShipmentOverview({
             <header className={s.head}>
               <div>
                 <h3 id="ov-remark">Remark</h3>
-                <p>Notes kept with this plan</p>
               </div>
               {fix('remark', txt(v.remark) ? 'Edit' : 'Add')}
             </header>

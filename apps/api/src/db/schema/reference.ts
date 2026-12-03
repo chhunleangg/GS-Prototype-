@@ -111,6 +111,31 @@ export const clients = pgTable(
   (t) => [uniqueIndex('clients_name_unique').on(sql`lower(${t.name})`)],
 );
 
+/**
+ * A factory (or warehouse) goods are trucked to / from. Owned by a client, but any client's
+ * shipment can go there (e.g. a Sportline shipment trucked to the VFL factory), so trucking is
+ * priced per factory and the quotation names it: "TRUCKING FEE (SPORTLINE – Takeo)".
+ */
+export const factories = pgTable(
+  'factories',
+  {
+    id: id(),
+    clientId: uuid('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    /** Printed on quotations: "SPORTLINE – Takeo". */
+    name: text('name').notNull(),
+    address: text('address'),
+    isActive: boolean('is_active').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index('factories_client_idx').on(t.clientId),
+    uniqueIndex('factories_name_unique').on(sql`lower(${t.name})`),
+  ],
+);
+
 export const consignees = pgTable(
   'consignees',
   {

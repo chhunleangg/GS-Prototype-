@@ -1,0 +1,29 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.chart {
+  flex: 1;
+  min-height: 0;
+}
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.dash {
+  width: 16px;
+  border-top: 2px dashed #10b981;
+}
+.bad {
+  width: 9px;
+  height: 9px;
+  margin-left: 8px;
+  border-radius: 2px;
+  background: #e11d48;
+}

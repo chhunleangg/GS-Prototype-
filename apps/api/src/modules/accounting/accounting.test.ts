@@ -309,7 +309,7 @@ describe('monthly ledger', () => {
   });
 });
 
-describe('clear fee payments to Chea', () => {
+describe('clear fee payments to the broker', () => {
   const URL = '/api/v1/accounting/clear-fee-payments';
 
   it("pays a month's clear fee in parts and shows the balance (negative = overpaid)", async () => {
@@ -495,7 +495,7 @@ describe('clear fee payments to Chea', () => {
 });
 
 describe('billing documents', () => {
-  /** The ledger row with the example amounts, approved in Chea Payments (so it has numbers). */
+  /** The ledger row with the example amounts, approved in Broker Payments (so it has numbers). */
   async function ledgerRow(clientId = b.jr.id, declareNo = 'I 122050', date = '2026-08-21') {
     const h = await as('ACCOUNTANT');
     const declarationId = await declaration(clientId, declareNo, date);
@@ -1934,7 +1934,7 @@ describe('customs broker: Credit Note only', () => {
     const up = await request(app)
       .post('/api/v1/documents')
       .set(acc)
-      .field('title', 'Chea receipt')
+      .field('title', 'broker receipt')
       .field('creditNoteId', id)
       .field('clientId', b.jr.id)
       .attach('file', Buffer.from('%PDF-1.4\n'), {
@@ -1944,7 +1944,7 @@ describe('customs broker: Credit Note only', () => {
     expect(up.status).toBe(201);
     const files = (await request(app).get('/api/v1/documents').query({ creditNoteId: id }).set(acc))
       .body;
-    expect(files.data.map((d: { title: string }) => d.title)).toEqual(['Chea receipt']);
+    expect(files.data.map((d: { title: string }) => d.title)).toEqual(['broker receipt']);
     expect(files.data[0].creditNoteId).toBe(id);
   });
 

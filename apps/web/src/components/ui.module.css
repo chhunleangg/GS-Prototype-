@@ -7,7 +7,7 @@
   background: rgba(7, 13, 18, 0.6);
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: 16px;
 }
 .dialog {
   width: 100%;
@@ -16,7 +16,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
-  padding: 24px;
+  padding: 20px;
   box-shadow: var(--shadow-card);
 }
 .dialogHead {
@@ -24,7 +24,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .dialogTitle {
   font-size: 18px;
@@ -58,7 +58,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 22px;
+  margin-top: 18px;
   flex-wrap: wrap;
 }
 
@@ -168,11 +168,11 @@
 .empty {
   text-align: center;
   color: var(--text-tertiary);
-  padding: 28px 12px !important;
+  padding: 22px 12px !important;
   font-size: 13px;
 }
 .skeletonRow td {
-  padding: 14px 12px !important;
+  padding: 11px 12px !important;
 }
 .skeleton {
   height: 12px;

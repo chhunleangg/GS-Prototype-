@@ -28,56 +28,49 @@ export interface NavGroup {
 
 export const NAV: NavGroup[] = [
   {
-    heading: 'Management',
+    heading: 'Main',
     items: [
       {
         to: '/overview',
-        label: 'Overview',
-        title: 'Overview',
+        label: 'Dashboard',
+        title: 'Dashboard',
         icon: 'overview',
         permission: 'dashboard:read',
       },
       {
+        to: '/management',
+        label: 'Performance Analytics',
+        title: 'Performance Analytics',
+        icon: 'pulse',
+        permission: 'dashboard:read',
+      },
+      {
         to: '/plans',
-        label: 'Shipping Plans',
-        title: 'Shipping Plans',
+        label: 'Shipment Management',
+        title: 'Shipment Management',
         icon: 'plans',
         permission: 'shipments:read',
         children: [
           {
             to: '/plans/import',
             label: 'Import Plans',
-            title: 'Shipping Plans',
+            title: 'Shipment Management',
             icon: 'download',
             permission: 'shipments:read',
           },
           {
             to: '/plans/export',
             label: 'Export Plans',
-            title: 'Shipping Plans',
+            title: 'Shipment Management',
             icon: 'upload',
             permission: 'shipments:read',
           },
         ],
       },
       {
-        to: '/seal-plans',
-        label: 'Seal Plans',
-        title: 'Seal Plans — Container Shipment Schedule',
-        icon: 'seal',
-        permission: 'sealplans:read',
-      },
-      {
-        to: '/drivers',
-        label: 'Drivers',
-        title: 'Drivers & Trucks',
-        icon: 'truck',
-        permission: 'drivers:read',
-      },
-      {
         to: '/co',
-        label: 'CO',
-        title: 'CO — Certificates of Origin',
+        label: 'CO Management',
+        title: 'CO Management — Certificates of Origin',
         icon: 'co',
         permission: 'shipments:read',
         // The broker only looks shipments up; COs are the factory's paperwork.
@@ -102,17 +95,10 @@ export const NAV: NavGroup[] = [
       },
       {
         to: '/clients',
-        label: 'Clients',
-        title: 'Clients',
+        label: 'Client Management',
+        title: 'Client Management',
         icon: 'clients',
         permission: 'clients:read',
-      },
-      {
-        to: '/analytics',
-        label: 'Analytics',
-        title: 'Analytics — Full Operations Breakdown',
-        icon: 'analytics',
-        permission: 'dashboard:read',
       },
       {
         to: '/cutstock',
@@ -123,8 +109,8 @@ export const NAV: NavGroup[] = [
       },
       {
         to: '/documents',
-        label: 'Documents',
-        title: 'Documents',
+        label: 'Document Management',
+        title: 'Document Management',
         icon: 'folder',
         permission: 'documents:read',
       },
@@ -137,11 +123,46 @@ export const NAV: NavGroup[] = [
       },
       {
         to: '/followup',
-        label: 'Follow Up',
-        title: 'Follow Up',
-        icon: 'followup',
+        label: 'Follow-up Tracking',
+        title: 'Follow-up Tracking',
+        icon: 'listChecks',
         permission: 'followups:read',
         badge: 'openFollowUps',
+      },
+      {
+        // One dropdown for the customs broker's work: container schedule, broker payment
+        // vouchers, drivers & trucks. Shown when any of them is (see Sidebar).
+        to: '/brokerage',
+        label: 'Brokerage Management',
+        title: 'Brokerage Management',
+        icon: 'seal',
+        permission: 'sealplans:read',
+        children: [
+          {
+            to: '/seal-plans',
+            label: 'Seal Plans',
+            title: 'Seal Plans — Container Shipment Schedule',
+            icon: 'seal',
+            permission: 'sealplans:read',
+          },
+          {
+            to: '/credit-noted',
+            label: 'Credit Notes',
+            title: 'Credit Notes (Broker Payment)',
+            icon: 'creditnote',
+            permission: 'creditnotes:read',
+            badge: 'creditNoteInbox',
+            // An Operations tool: accountants check credit notes in Accounting → Broker Payments.
+            hideFor: ['ACCOUNTANT'],
+          },
+          {
+            to: '/drivers',
+            label: 'Driver Management',
+            title: 'Driver Management',
+            icon: 'truck',
+            permission: 'drivers:read',
+          },
+        ],
       },
     ],
   },
@@ -150,15 +171,15 @@ export const NAV: NavGroup[] = [
     items: [
       {
         to: '/accounting',
-        label: 'Accounting',
-        title: 'Accounting',
+        label: 'Financial Management',
+        title: 'Financial Management',
         icon: 'accounting',
         permission: 'accounting:read',
         children: [
           {
             to: '/accounting',
-            label: 'Monthly',
-            title: 'Accounting',
+            label: 'Monthly Ledger',
+            title: 'Financial Management',
             icon: 'ledger',
             permission: 'accounting:read',
             end: true,
@@ -166,8 +187,8 @@ export const NAV: NavGroup[] = [
           {
             // Client Billing holds the tax invoice, disbursement, debit note and receipt registers.
             to: '/accounting/billing',
-            label: 'Invoice to Clients',
-            title: 'Accounting',
+            label: 'Client Invoices',
+            title: 'Financial Management',
             icon: 'billing',
             permission: 'accounting:read',
             alsoActive: [
@@ -179,17 +200,17 @@ export const NAV: NavGroup[] = [
           },
           {
             to: '/accounting/credit-notes',
-            label: 'Chea Payments',
-            title: 'Chea Payments',
-            icon: 'creditnote',
+            label: 'Broker Payments',
+            title: 'Broker Payments',
+            icon: 'cash',
             permission: 'accounting:read',
           },
           {
             // Accounting's check of Operations' record summaries (made in Record Summary below).
             to: '/accounting/record-summaries',
-            label: 'Expense to Clients',
+            label: 'Client Expenses',
             title: 'Record Summary',
-            icon: 'recordsummary',
+            icon: 'receipt',
             permission: 'accounting:read',
           },
         ],
@@ -211,7 +232,7 @@ export const NAV: NavGroup[] = [
           },
           {
             to: '/reports/mih',
-            label: 'MIH',
+            label: 'MIH Report',
             title: 'Reports',
             icon: 'mih',
             permission: 'reports:read',
@@ -226,16 +247,6 @@ export const NAV: NavGroup[] = [
         ],
       },
       {
-        to: '/credit-noted',
-        label: 'Credit Note',
-        title: 'Credit Note (Chea Payment)',
-        icon: 'creditnote',
-        permission: 'creditnotes:read',
-        badge: 'creditNoteInbox',
-        // An Operations tool: accountants check credit notes in Accounting → Chea Payments.
-        hideFor: ['ACCOUNTANT'],
-      },
-      {
         // Record Summary list (its own permission, so Operations can use it).
         to: '/record-summary',
         label: 'Record Summary',
@@ -248,22 +259,22 @@ export const NAV: NavGroup[] = [
       },
       {
         to: '/quotations',
-        label: 'Quotations',
-        title: 'Quotations',
+        label: 'Quotation Management',
+        title: 'Quotation Management',
         icon: 'quotations',
         permission: 'quotations:read',
       },
       {
         to: '/operations',
-        label: 'Operations',
-        title: 'Operations',
-        icon: 'operations',
+        label: 'Declaration Register',
+        title: 'Declaration Register',
+        icon: 'register',
         permission: 'shipments:read',
       },
     ],
   },
   {
-    heading: 'Admin',
+    heading: 'System',
     items: [
       {
         to: '/staff',
@@ -290,8 +301,8 @@ export const NAV: NavGroup[] = [
       },
       {
         to: '/settings',
-        label: 'Settings',
-        title: 'Settings',
+        label: 'System Settings',
+        title: 'System Settings',
         icon: 'settings',
         permission: 'settings:read',
         // One page per section (/settings/<tab>); SETTINGS_TABS in SettingsPage lists the same.
@@ -311,7 +322,7 @@ export const NAV: NavGroup[] = [
         ).map(([tab, label, icon]) => ({
           to: `/settings/${tab}`,
           label,
-          title: 'Settings',
+          title: 'System Settings',
           icon,
           permission: 'settings:read' as const,
         })),
@@ -322,14 +333,14 @@ export const NAV: NavGroup[] = [
 
 /** Titles for routes that are not sidebar items. Longest prefix wins. */
 const EXTRA_TITLES: [string, string][] = [
-  ['/accounting/credit-notes', 'Chea Payments'],
+  ['/accounting/credit-notes', 'Broker Payments'],
   ['/accounting/tax-invoices', 'Tax Invoice'],
-  ['/accounting/record-summaries', 'Record Summary'],
+  ['/accounting/record-summaries', 'Client Expenses'],
   ['/accounting/disbursements', 'Disbursement'],
   ['/accounting/debit-notes', 'Debit Note'],
   ['/plans/new', 'Create Shipment'],
-  ['/plans/import', 'Shipping Plans'],
-  ['/plans/export', 'Shipping Plans'],
+  ['/plans/import', 'Shipment Management'],
+  ['/plans/export', 'Shipment Management'],
   ['/plans/', 'Shipment Details'],
   ['/clients/', 'Client Details'],
   ['/quotations/client/', 'Client Quotations'],

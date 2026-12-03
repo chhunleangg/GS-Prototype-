@@ -15,7 +15,7 @@ import {
 } from '@gs/shared';
 import type { Request } from 'express';
 import type { z } from 'zod';
-import type { ledgerInputSchema } from '@gs/shared';
+import { ledgerInputSchema } from '@gs/shared';
 import { db, type DbOrTx } from '../../db/client';
 import {
   accountingRecords,
@@ -466,28 +466,60 @@ const ELIGIBLE: Record<
 };
 
 /**
- * Shipments a tax invoice, DIS or debit note can be made for (approved: they have that
- * number), with no live document of the type yet, in clearance-date order.
+ * Shipments a tax invoice, DIS or debit note can be made for, every client, newest first:
+ * every declared shipment with no live document of the type yet. One with that number
+ * (its record summary approved) takes it; one without a record summary yet (or not in the
+ * Monthly Ledger yet) is listed too, and gets its number when the document is saved. An
+ * approved shipment left without the number on purpose (no processing fee / no debit note
+ * charges on its summary) is not listed.
  */
 export async function eligibleRecords(
   type: keyof typeof ELIGIBLE,
   clientIds?: string[],
 ): Promise<EligibleRecord[]> {
   const t = ELIGIBLE[type];
-  const scoped = clientCondition(sql`a.client_id`, clientIds);
+  const scoped = clientCondition(sql`s.client_id`, clientIds);
+  const approved = (table: string) =>
+    sql`EXISTS (SELECT 1 FROM ${sql.raw(table)} x WHERE x.accounting_record_id = a.id
+          AND x.status = 'ISSUED' AND x.review_status IN ('CHECKED', 'REVISION_REQUESTED'))`;
   return queryRows<EligibleRecord>(
     db,
     sql`
-    SELECT a.id AS "recordId", d.declare_no AS "declareNo", to_char(d.declare_date, 'YYYY-MM-DD') AS "declareDate",
-           to_char(a.inv_date, 'YYYY-MM-DD') AS "invDate", c.id AS "clientId", c.code AS "clientCode",
-           a.${sql.raw(t.col)} AS number, s.direction, s.hbl_no AS hbl
-    FROM accounting_records a JOIN customs_declarations d ON d.id = a.declaration_id
-    JOIN shipments s ON s.id = d.shipment_id JOIN clients c ON c.id = a.client_id
-    WHERE a.${sql.raw(t.col)} IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM ${sql.raw(t.table)} x WHERE x.accounting_record_id = a.id AND x.status <> 'VOID')
-      ${scoped ? sql`AND ${scoped}` : sql``}
-    ORDER BY d.declare_date, d.declare_no LIMIT 500`,
+    SELECT * FROM (
+      SELECT a.id AS "recordId", d.id AS "declarationId", s.reference AS "shipmentReference",
+             d.declare_no AS "declareNo", to_char(d.declare_date, 'YYYY-MM-DD') AS "declareDate",
+             to_char(coalesce(a.inv_date, d.declare_date), 'YYYY-MM-DD') AS "invDate",
+             c.id AS "clientId", c.code AS "clientCode", a.${sql.raw(t.col)} AS number,
+             coalesce(${approved('record_summaries')} OR ${approved('credit_notes')}, false) AS approved,
+             a.kind, s.direction, s.hbl_no AS hbl
+      FROM customs_declarations d
+      JOIN shipments s ON s.id = d.shipment_id AND s.deleted_at IS NULL
+      JOIN clients c ON c.id = s.client_id
+      LEFT JOIN accounting_records a ON a.declaration_id = d.id
+      WHERE d.declare_no IS NOT NULL AND d.declare_date IS NOT NULL
+        AND (a.id IS NULL OR NOT EXISTS (SELECT 1 FROM ${sql.raw(t.table)} x
+                                         WHERE x.accounting_record_id = a.id AND x.status <> 'VOID'))
+        ${scoped ? sql`AND ${scoped}` : sql``}
+    ) e
+    -- Numbered already, or a shipment's own entry (or none yet) still waiting for its number.
+    WHERE e.number IS NOT NULL OR ((e.kind IS NULL OR e.kind = 'SERVICE') AND NOT e.approved)
+    ORDER BY e."declareDate" DESC, e."declareNo" LIMIT 1000`,
   );
+}
+
+/**
+ * The Monthly Ledger entry a document for this declaration goes on: its own (SERVICE) entry,
+ * made now (amounts 0) when the declaration isn't in the ledger yet.
+ */
+export async function ledgerEntryFor(declarationId: string, req: Request): Promise<string> {
+  return db.transaction(async (tx) => {
+    const [r] = await queryRows<{ id: string }>(
+      tx,
+      sql`SELECT id FROM accounting_records WHERE declaration_id = ${declarationId}
+          AND kind = 'SERVICE' LIMIT 1`,
+    );
+    return r?.id ?? insertLedger(tx, ledgerInputSchema.parse({ declarationId }), req);
+  });
 }
 
 /**

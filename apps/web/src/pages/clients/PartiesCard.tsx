@@ -13,6 +13,7 @@ import { SearchBox } from '../../components/SearchBox';
 import { useToast } from '../../components/Toast';
 import { icons } from '../../layout/icons';
 import s from './PartiesCard.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 type Party =
   | { kind: 'supplier'; id: string | null; name: string; address: string | null }
@@ -84,7 +85,7 @@ export function PartiesCard({ client }: { client: ClientDetail }) {
       p.kind === 'supplier'
         ? `Delete supplier ${p.name}? Its address is cleared and it leaves this list; shipments keep their Shipper Name. "+ Add" brings it back.`
         : `Delete consignee ${p.name}? It leaves this list and the consignee dropdowns; shipments that name it keep it.`;
-    if (!window.confirm(msg)) return;
+    if (!(await confirmDialog(msg))) return;
     if (p.kind === 'supplier') await delSupplier.mutateAsync(p.name);
     else await delConsignee.mutateAsync(p.id);
     toast(`${p.kind === 'supplier' ? 'Supplier' : 'Consignee'} deleted.`);
@@ -253,16 +254,7 @@ function AddressModal({
     onClose();
   };
   return (
-    <Modal
-      title={party ? party.name : `Add ${label}`}
-      sub={
-        supplier
-          ? 'Printed under the supplier name on the import Invoice + Packing List letterhead.'
-          : 'Printed under the consignee on the export Invoice + Packing List.'
-      }
-      onClose={onClose}
-      width={560}
-    >
+    <Modal title={party ? party.name : `Add ${label}`} onClose={onClose} width={560}>
       <ErrorBanner error={saveSupplier.error ?? setConsignee.error ?? addConsignee.error} />
       <form onSubmit={(e) => void save(e)} noValidate>
         <div className="form-fields-grid" style={{ gridTemplateColumns: '1fr' }}>

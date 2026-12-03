@@ -12,7 +12,7 @@ import { REVIEW } from './CreditNotesReview';
 import { RecordSummaryInboxTable, RecordSummaryInboxToggle } from './RecordSummaryInbox';
 import { RecordSummaryPackMenu } from './RecordSummaryPackMenu';
 import { packFilters, STATUS_FILTER } from './recordSummaryPack';
-// Same look as Credit Note and Accounting → Chea Payments.
+// Same look as Credit Note and Accounting → Broker Payments.
 import s from './CreditNotesReview.module.css';
 
 const TYPE = 'record-summaries' as const;

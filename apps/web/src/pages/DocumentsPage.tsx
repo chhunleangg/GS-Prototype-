@@ -13,6 +13,7 @@ import { downloadFile } from '../lib/files';
 import { fmtDate, fmtFileSize } from '../lib/format';
 import { icons } from '../layout/icons';
 import t from './DocumentTable.module.css';
+import { confirmDialog } from '../components/Dialog';
 
 export function DocumentTable({
   rows,
@@ -116,8 +117,8 @@ export function DocumentTable({
                     <button
                       type="button"
                       className={`${t.action} ${t.danger}`}
-                      onClick={() =>
-                        window.confirm(`Delete “${d.title}”?`) &&
+                      onClick={async () =>
+                        (await confirmDialog(`Delete “${d.title}”?`)) &&
                         void remove.mutateAsync(d.id).then(() => {
                           toast('Document deleted.');
                           onChanged?.();

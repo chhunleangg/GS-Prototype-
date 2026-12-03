@@ -84,12 +84,7 @@ export function SignatureModal({
   };
 
   return (
-    <Modal
-      title="Add signature"
-      sub="Placed on the page, then drag to position and resize."
-      onClose={onClose}
-      width={620}
-    >
+    <Modal title="Add signature" onClose={onClose} width={620}>
       <div className={s.padWrap}>
         <div className={s.tools}>
           {(['draw', 'type'] as const).map((m) => (

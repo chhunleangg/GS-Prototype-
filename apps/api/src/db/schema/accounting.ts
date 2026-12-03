@@ -34,7 +34,7 @@ import { clients, ports, forwarders } from './reference';
 import { customsDeclarations } from './shipments';
 
 /**
- * Monthly ledger / Chea payment row: one SERVICE row per customs declaration (its INV, DIS and
+ * Monthly ledger / broker payment row: one SERVICE row per customs declaration (its INV, DIS and
  * DN, in the declare date's month), plus an AGENCY row when the agency invoice / THC was paid in
  * another month: a DIS of the THC alone, billed in the month it was paid (inv_date = the
  * shipping plan's Invoice / THC Date). All computed columns (vat, commission, net_profit,
@@ -278,7 +278,7 @@ export const debitNoteLines = pgTable(
   (t) => [index('debit_note_lines_doc_idx').on(t.debitNoteId)],
 );
 
-/** "Credit Note" — the Chea payment voucher. */
+/** "Credit Note" — the broker payment voucher. */
 export const creditNotes = pgTable('credit_notes', {
   ...docHeader(),
   cnNo: text('cn_no').notNull().unique(),
@@ -395,7 +395,7 @@ export const officialReceipts = pgTable(
 );
 
 /**
- * Payment to the customs broker (Chea) against a ledger month's clear fees. A month can be
+ * Payment to the customs broker (broker) against a ledger month's clear fees. A month can be
  * paid in several parts; the month's balance is its clear fee total minus these.
  */
 export const clearFeePayments = pgTable(

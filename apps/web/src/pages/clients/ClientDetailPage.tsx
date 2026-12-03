@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BackLink, backRow } from '../../components/BackLink';
 import { useAuth } from '../../auth/AuthProvider';
 import { useClient, useDeleteClient, useLookups, useSaveClient } from '../../features/hooks';
-import { Pill } from '../../components/StatusPill';
+import { Pill, ShipmentStatusPill } from '../../components/StatusPill';
 import { ErrorBanner } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { fmtDate, fmtMoney } from '../../lib/format';
@@ -15,11 +15,120 @@ import { PartiesCard } from './PartiesCard';
 import { RemarksCard } from './RemarksCard';
 import { AttachmentsCard } from './AttachmentsCard';
 import s from './ClientDetailPage.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 /** A field the client record leaves blank. */
 function Empty() {
   return <span className={s.empty}>Not set</span>;
 }
+
+const svg = (d: React.ReactNode) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={18}
+    height={18}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {d}
+  </svg>
+);
+const ICON = {
+  company: svg(
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M9 21v-4h6v4M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01M8 15h.01M16 15h.01" />
+    </>,
+  ),
+  mail: svg(
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </>,
+  ),
+  phone: svg(
+    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />,
+  ),
+  user: svg(
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>,
+  ),
+  tax: svg(
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6M9 13h6M9 17h6" />
+    </>,
+  ),
+  ship: svg(
+    <>
+      <path d="M3 17h18l-2 4H5zM5 17V9h14v8M9 9V5h6v4" />
+    </>,
+  ),
+  clock: svg(
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>,
+  ),
+};
+
+/** A section of the page: an icon, a title, and its fields. */
+function Section({
+  icon,
+  title,
+  aside,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={s.panel}>
+      <header className={s.panelHead}>
+        <span className={s.panelIcon}>{icon}</span>
+        <h3>{title}</h3>
+        {aside && <span className={s.panelAside}>{aside}</span>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** A label above its value. */
+function Field({
+  label,
+  children,
+  wide,
+}: {
+  label: string;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={`${s.field}${wide ? ` ${s.fieldWide}` : ''}`}>
+      <span className={s.fieldLabel}>{label}</span>
+      <span className={s.fieldValue}>{children}</span>
+    </div>
+  );
+}
+
+const when = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Phnom_Penh',
+  }).format(new Date(iso));
 
 export function ClientDetailPage() {
   const { id = '' } = useParams();
@@ -51,9 +160,9 @@ export function ClientDetailPage() {
     const next = c.status === 'INACTIVE' ? 'ACTIVE' : 'INACTIVE';
     if (
       next === 'INACTIVE' &&
-      !window.confirm(
+      !(await confirmDialog(
         `Deactivate ${c.name}? Existing shipments stay; new shipments can't be created for this client.`,
-      )
+      ))
     )
       return;
     await save.mutateAsync({ id: c.id, body: { status: next } });
@@ -62,9 +171,9 @@ export function ClientDetailPage() {
   };
   const remove = async () => {
     if (
-      !window.confirm(
+      !(await confirmDialog(
         `Delete ${c.name}? This only works for clients without shipments or cut-stock items.`,
-      )
+      ))
     )
       return;
     await del.mutateAsync(c.id);
@@ -74,44 +183,52 @@ export function ClientDetailPage() {
 
   const country =
     lookups.data?.countries.find((x) => x.iso2 === c.countryIso2)?.name ?? c.countryIso2;
+  const stats: { label: string; value: React.ReactNode; to?: string }[] = [
+    { label: 'Active shipments', value: c.activeShipments },
+    { label: 'Imports', value: c.importCount, to: `/plans/import?clientId=${c.id}&month=all` },
+    { label: 'Exports', value: c.exportCount, to: `/plans/export?clientId=${c.id}&month=all` },
+    { label: 'Total shipments', value: c.shipmentCount },
+    {
+      label: 'CDC master list items',
+      value: c.cutStockItems,
+      ...(c.cutStockItems ? { to: `/cutstock?clientId=${c.id}` } : {}),
+    },
+    ...(c.netProfitYtd !== undefined
+      ? [{ label: 'Net profit this year', value: fmtMoney(c.netProfitYtd) }]
+      : []),
+  ];
+
   return (
     <section className="view active">
+      {/* Header: back, the client's tile, name and badges; Edit and more on the right. */}
       <div className={s.head}>
-        <div className={backRow}>
-          <BackLink to="/clients" label="Clients" />
-          <div className={s.titleRow}>
-            <h2 className={s.title}>{c.name}</h2>
-            <Pill tone={CLIENT_STATUS_PILL[c.status].tone}>
-              {CLIENT_STATUS_PILL[c.status].label}
-            </Pill>
+        <div className={s.headLeft}>
+          <div className={backRow}>
+            <BackLink to="/clients" label="Clients" />
           </div>
-          <div className={s.sub}>
-            {c.code} · {country} · Client since {fmtDate(c.createdAt)}
+          <div className={s.identity}>
+            <span className={s.tile} aria-hidden>
+              {c.code.slice(0, 3)}
+            </span>
+            <div>
+              <h2 className={s.title}>{c.name}</h2>
+              <div className={s.badges}>
+                <Pill tone={CLIENT_STATUS_PILL[c.status].tone}>
+                  {CLIENT_STATUS_PILL[c.status].label}
+                </Pill>
+                <span className={s.badge}>{c.code}</span>
+                <span className={s.badge}>{country}</span>
+              </div>
+            </div>
           </div>
         </div>
-        {/* Where to go from here (the client's shipments and CDC master list), then actions. */}
         <div className={s.actions}>
           <Link to={`/plans?clientId=${c.id}`} className={s.quickLink}>
             {icons.plans({ width: 14, height: 14 })}
             Shipping Plans
           </Link>
-          {c.cutStockItems ? (
-            <Link to={`/cutstock?clientId=${c.id}`} className={s.quickLink}>
-              {icons.cutstock({ width: 14, height: 14 })}
-              CDC master list <span className={s.quickCount}>{c.cutStockItems}</span>
-            </Link>
-          ) : (
-            <span
-              className={`${s.quickLink} ${s.quickLinkOff}`}
-              title="Import one from the Cut Stock page"
-            >
-              {icons.cutstock({ width: 14, height: 14 })}
-              No CDC master list
-            </span>
-          )}
           {can('clients:write') && (
             <>
-              <span className={s.divider} aria-hidden />
               <button type="button" className="new-shipment-btn" onClick={() => setEditing(true)}>
                 {icons.edit({ width: 14, height: 14 })}
                 Edit client
@@ -130,118 +247,165 @@ export function ClientDetailPage() {
       </div>
       <ErrorBanner error={save.error ?? del.error} />
 
-      {/* One strip; Imports and Exports open the client's shipments in Shipping Plans. */}
-      <div className={s.stats}>
-        <div className={s.stat} title="In progress or pending">
-          <div className={s.statLabel}>Active shipments</div>
-          <div className={s.statValue}>{c.activeShipments}</div>
-        </div>
-        <Link to={`/plans?clientId=${c.id}&direction=IMPORT`} className={`${s.stat} ${s.statLink}`}>
-          <div className={s.statLabel}>
-            Imports {icons.chevronRight({ width: 12, height: 12, className: s.statArrow })}
-          </div>
-          <div className={s.statValue}>{c.importCount}</div>
-        </Link>
-        <Link to={`/plans?clientId=${c.id}&direction=EXPORT`} className={`${s.stat} ${s.statLink}`}>
-          <div className={s.statLabel}>
-            Exports {icons.chevronRight({ width: 12, height: 12, className: s.statArrow })}
-          </div>
-          <div className={s.statValue}>{c.exportCount}</div>
-        </Link>
-        {c.netProfitYtd !== undefined ? (
-          <div className={s.stat}>
-            <div className={s.statLabel}>Net profit this year</div>
-            <div className={s.statValue}>{fmtMoney(c.netProfitYtd)}</div>
-          </div>
-        ) : (
-          <div className={s.stat}>
-            <div className={s.statLabel}>Total shipments</div>
-            <div className={s.statValue}>{c.shipmentCount}</div>
-          </div>
-        )}
-      </div>
-
       <div className={s.layout}>
+        {/* Left: the client record, section by section. */}
         <div className={s.column}>
-          <div className="card">
-            <div className="card-header-row">
-              <h3>Details</h3>
+          <Section icon={ICON.company} title="Company information">
+            <div className={s.fields}>
+              <Field label="Company name">{c.name}</Field>
+              <Field label="Status">
+                <Pill tone={CLIENT_STATUS_PILL[c.status].tone}>
+                  {CLIENT_STATUS_PILL[c.status].label}
+                </Pill>
+              </Field>
+              <Field label="Legal name">{c.legalName ?? <Empty />}</Field>
+              <Field label="Khmer name">
+                <span lang="km">{c.legalNameKm ?? <Empty />}</span>
+              </Field>
+              <Field label="Address" wide>
+                {c.address ?? <Empty />}
+              </Field>
+              <Field label="Address (Khmer)" wide>
+                <span lang="km">{c.addressKm ?? <Empty />}</span>
+              </Field>
             </div>
-            {/* Company and Contact side by side; the English and Khmer address below them. */}
-            <div className={s.groups}>
-              <section className={s.group}>
-                <h4 className={s.groupTitle}>Company</h4>
-                <dl className={s.facts}>
-                  <dt>Legal name</dt>
-                  <dd>{c.legalName ?? <Empty />}</dd>
-                  <dt>Khmer name</dt>
-                  <dd lang="km">{c.legalNameKm ?? <Empty />}</dd>
-                  <dt>VATTIN</dt>
-                  <dd className={s.mono}>{c.vattin ?? <Empty />}</dd>
-                </dl>
-              </section>
-              <section className={s.group}>
-                <h4 className={s.groupTitle}>Contact &amp; billing</h4>
-                <dl className={s.facts}>
-                  <dt>Contact</dt>
-                  <dd>{c.contactName ?? <Empty />}</dd>
-                  <dt>Email</dt>
-                  <dd>
-                    {c.contactEmail ? (
-                      <a className={s.link} href={`mailto:${c.contactEmail}`}>
-                        {c.contactEmail}
-                      </a>
-                    ) : (
-                      <Empty />
-                    )}
-                  </dd>
-                  <dt>Phone</dt>
-                  <dd>
-                    {c.contactPhone ? (
-                      <a className={s.link} href={`tel:${c.contactPhone.replace(/\s+/g, '')}`}>
-                        {c.contactPhone}
-                      </a>
-                    ) : (
-                      <Empty />
-                    )}
-                  </dd>
-                  <dt>Commission</dt>
-                  <dd>
-                    {fmtMoney(c.commissionUsd)} <span className={s.unit}>per declaration</span>
-                  </dd>
-                  <dt>THC / agency invoice</dt>
-                  <dd>
-                    {c.thcBilledApart
-                      ? 'Billed in the month paid (own DIS)'
-                      : 'Billed with services (declare month)'}
-                  </dd>
-                </dl>
-              </section>
-              <section className={`${s.group} ${s.groupWide}`}>
-                <h4 className={s.groupTitle}>Address</h4>
-                <div className={s.addresses}>
-                  <div className={s.addressBox}>
-                    <span className={s.addressLang}>English</span>
-                    <p>{c.address ?? <Empty />}</p>
-                  </div>
-                  <div className={s.addressBox}>
-                    <span className={s.addressLang}>Khmer</span>
-                    <p lang="km">{c.addressKm ?? <Empty />}</p>
-                  </div>
-                </div>
-              </section>
+          </Section>
+
+          <Section icon={ICON.mail} title="Contact information">
+            <div className={s.contacts}>
+              <div className={s.contact}>
+                <span className={s.contactIcon}>{ICON.user}</span>
+                <Field label="Contact person">{c.contactName ?? <Empty />}</Field>
+              </div>
+              <div className={s.contact}>
+                <span className={s.contactIcon}>{ICON.mail}</span>
+                <Field label="Email">
+                  {c.contactEmail ? (
+                    <a className={s.link} href={`mailto:${c.contactEmail}`}>
+                      {c.contactEmail}
+                    </a>
+                  ) : (
+                    <Empty />
+                  )}
+                </Field>
+              </div>
+              <div className={s.contact}>
+                <span className={s.contactIcon}>{ICON.phone}</span>
+                <Field label="Phone">
+                  {c.contactPhone ? (
+                    <a className={s.link} href={`tel:${c.contactPhone.replace(/\s+/g, '')}`}>
+                      {c.contactPhone}
+                    </a>
+                  ) : (
+                    <Empty />
+                  )}
+                </Field>
+              </div>
             </div>
-          </div>
-        </div>
-        <div className={s.column}>
+          </Section>
+
+          <Section icon={ICON.tax} title="Tax & billing">
+            <div className={s.fields}>
+              <Field label="VAT TIN">
+                <span className={s.mono}>{c.vattin ?? <Empty />}</span>
+              </Field>
+              <Field label="CDC (QIP) master list no.">
+                {c.cdcNo ? (
+                  <>
+                    <span className={s.mono}>{c.cdcNo}</span>
+                    {c.cdcIssueDate && (
+                      <span className={s.unit}> · issued {fmtDate(c.cdcIssueDate)}</span>
+                    )}
+                  </>
+                ) : (
+                  <Empty />
+                )}
+              </Field>
+              <Field label="Commission">
+                {fmtMoney(c.commissionUsd)} <span className={s.unit}>per declaration</span>
+              </Field>
+              <Field label="THC / agency invoice">
+                <span className={s.chip}>
+                  {c.thcBilledApart ? 'Billed in the month paid' : 'Billed with services'}
+                </span>
+              </Field>
+            </div>
+          </Section>
+
           <RemarksCard clientId={c.id} />
-          <AttachmentsCard clientId={c.id} title={c.name} />
+          <PartiesCard client={c} />
         </div>
+
+        {/* Right: the numbers, recent shipments, files and dates. */}
+        <aside className={s.column}>
+          <Section icon={ICON.ship} title="Quick stats">
+            <ul className={s.statList}>
+              {stats.map((st) => (
+                <li key={st.label}>
+                  {st.to ? (
+                    <Link to={st.to} className={s.statRow}>
+                      <span>{st.label}</span>
+                      <b>
+                        {st.value}{' '}
+                        {icons.chevronRight({ width: 12, height: 12, className: s.statArrow })}
+                      </b>
+                    </Link>
+                  ) : (
+                    <div className={s.statRow}>
+                      <span>{st.label}</span>
+                      <b>{st.value}</b>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          <Section
+            icon={ICON.ship}
+            title="Recent shipments"
+            aside={
+              <Link to={`/plans?clientId=${c.id}&month=all`} className={s.link}>
+                All
+              </Link>
+            }
+          >
+            {c.recentShipments.length ? (
+              <ul className={s.recent}>
+                {c.recentShipments.map((r) => (
+                  <li key={r.id}>
+                    <Link to={`/plans/${r.id}`} className={s.recentRow}>
+                      <span className={s.recentAvatar} data-dir={r.direction}>
+                        {r.direction === 'IMPORT' ? 'IM' : 'EX'}
+                      </span>
+                      <span className={s.recentMain}>
+                        <b>{r.reference}</b>
+                        <small>
+                          {r.invoiceNos[0] ?? 'No invoice no.'}
+                          {r.eta ? ` · ETA ${fmtDate(r.eta)}` : ''}
+                        </small>
+                      </span>
+                      <ShipmentStatusPill status={r.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={s.none}>No shipments yet.</p>
+            )}
+          </Section>
+
+          <AttachmentsCard clientId={c.id} title={c.name} />
+
+          <Section icon={ICON.clock} title="Timestamps">
+            <div className={s.fields} style={{ gridTemplateColumns: '1fr' }}>
+              <Field label="Client since">{when(c.createdAt)}</Field>
+              <Field label="Last updated">{when(c.updatedAt)}</Field>
+            </div>
+          </Section>
+        </aside>
       </div>
 
-      <div className={s.parties}>
-        <PartiesCard client={c} />
-      </div>
       {editing && (
         <ClientFormModal
           client={c}

@@ -9,6 +9,7 @@ import { squareImage } from '../../lib/image';
 import { icons } from '../icons';
 import { ChatAvatar, MemberPicker } from './parts';
 import c from './Chat.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const errorText = (e: unknown) =>
   e instanceof ApiError ? e.message : 'Something went wrong. Try again.';
@@ -234,8 +235,8 @@ export function GroupInfo({
                       disabled={busy}
                       aria-label={`Remove ${m.fullName}`}
                       title="Remove from group"
-                      onClick={() =>
-                        window.confirm(`Remove ${m.fullName} from ${conv.title}?`) &&
+                      onClick={async () =>
+                        (await confirmDialog(`Remove ${m.fullName} from ${conv.title}?`)) &&
                         void run(async () => {
                           await chatApi.removeMember(conv.id, m.id);
                           await qc.invalidateQueries({ queryKey: chatKeys.conversation(conv.id) });
@@ -253,8 +254,10 @@ export function GroupInfo({
               type="button"
               className={c.leaveBtn}
               disabled={busy}
-              onClick={() =>
-                window.confirm(`Leave ${conv.title}? You won't see its messages any more.`) &&
+              onClick={async () =>
+                (await confirmDialog(
+                  `Leave ${conv.title}? You won't see its messages any more.`,
+                )) &&
                 void run(() => chatApi.removeMember(conv.id, user!.id)).then((ok) => ok && onLeft())
               }
             >

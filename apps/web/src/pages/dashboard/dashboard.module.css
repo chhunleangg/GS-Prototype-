@@ -135,7 +135,7 @@
    client's share. The legend rows carry each client's profit and a share bar. */
 .profitBody {
   flex: 1;
-  gap: 26px;
+  gap: 20px;
 }
 /* Doubled up to beat the global .rc-donut-wrapper (130px), which loads after this file. */
 .profitBody .profitPie {

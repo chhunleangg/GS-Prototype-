@@ -22,6 +22,8 @@ const claimsSchema = z.object({
   clients: z.array(z.string().uuid()).nullable().default(null),
   /** Sections with their own client access. */
   scopes: clientScopesSchema.default({}),
+  /** The sign-in (refresh-token family) this token was issued for. */
+  sid: z.string().uuid().nullable().default(null),
 });
 
 export function signAccessToken(
@@ -30,8 +32,15 @@ export function signAccessToken(
   permissions: Permission[],
   clientIds: string[] | null = null,
   clientScopes: ClientScopes = {},
+  sessionId: string | null = null,
 ): string {
-  const claims = { role, perms: permissions, clients: clientIds, scopes: clientScopes };
+  const claims = {
+    role,
+    perms: permissions,
+    clients: clientIds,
+    scopes: clientScopes,
+    sid: sessionId,
+  };
   return jwt.sign(claims, env.JWT_ACCESS_SECRET, {
     subject: userId,
     issuer: ISSUER,
@@ -47,6 +56,7 @@ export function verifyAccessToken(token: string): {
   permissions: Permission[];
   clientIds: string[] | null;
   clientScopes: ClientScopes;
+  sessionId: string | null;
 } {
   const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET, {
     issuer: ISSUER,
@@ -61,6 +71,7 @@ export function verifyAccessToken(token: string): {
     permissions: claims.perms.filter((p): p is Permission => known.has(p)),
     clientIds: claims.clients,
     clientScopes: claims.scopes,
+    sessionId: claims.sid,
   };
 }
 

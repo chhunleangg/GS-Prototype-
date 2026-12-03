@@ -4,11 +4,13 @@ import {
   analyticsQuerySchema,
   flowQuerySchema,
   hasPermission,
+  managementQuerySchema,
   type OverviewSummary,
 } from '@gs/shared';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { parse } from '../../lib/validate';
 import * as svc from './service';
+import { management } from './management';
 import { scopeClients } from '../../lib/clientScope';
 
 /** Parse filters; default period is the current business year. */
@@ -30,6 +32,45 @@ async function filters(req: Request) {
 export const analyticsRouter = Router();
 analyticsRouter.use(requireAuth, requirePermission('dashboard:read'));
 
+/**
+ * Management page: a month (?month=YYYY-MM) or a year (?year=YYYY, default this year), with
+ * the month or year before for comparison. Money only for accounting:read.
+ */
+analyticsRouter.get('/management', async (req, res) => {
+  const q = parse(managementQuerySchema, req.query);
+  const today = await svc.businessToday();
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthPeriod = (ym: string) => {
+    const [y, m] = ym.split('-').map(Number) as [number, number];
+    const end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    return { from: `${ym}-01`, to: end, label: `${MON[m - 1]} ${y}` };
+  };
+  let period;
+  let previous;
+  let year;
+  if (q.month) {
+    period = monthPeriod(q.month);
+    const [y, m] = q.month.split('-').map(Number) as [number, number];
+    const p = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+    previous = monthPeriod(p);
+    year = y;
+  } else {
+    year = q.year ?? Number(today.slice(0, 4));
+    period = { ...svc.yearRange(year), label: String(year) };
+    previous = { ...svc.yearRange(year - 1), label: String(year - 1) };
+  }
+  const clientIds = scopeClients(req, q.clientId ? [q.clientId] : undefined);
+  res.json(
+    await management({
+      ...period,
+      previous,
+      year,
+      clientIds,
+      direction: q.direction,
+      money: hasPermission(req.auth!.permissions, 'accounting:read'),
+    }),
+  );
+});
 analyticsRouter.get('/kpis', async (req, res) => res.json(await svc.kpis(await filters(req))));
 analyticsRouter.get('/monthly-volume', async (req, res) =>
   res.json(await svc.monthlyVolume(await filters(req))),

@@ -44,7 +44,7 @@ async function acc(
 
 /**
  * A shipment with one declaration. Unless `approve` is false, the broker submits its Credit
- * Noted and accounting checks it in Chea Payments: that puts it in the Monthly Ledger and
+ * Noted and accounting checks it in Broker Payments: that puts it in the Monthly Ledger and
  * gives it its INV / DIS / DN numbers.
  */
 async function shipment(
@@ -241,7 +241,7 @@ describe('document lists', () => {
 });
 
 describe('numbers on approval', () => {
-  it('Checked in Chea Payments: into the Monthly Ledger with INV, DIS and DN numbers', async () => {
+  it('Checked in Broker Payments: into the Monthly Ledger with INV, DIS and DN numbers', async () => {
     const s = await shipment(b.jr.id, 'E 10', '2026-10-07', { approve: false });
     // Submitted but not approved: not in the ledger yet.
     expect((await acc('get', '/ledger')).body.data).toHaveLength(0);
@@ -443,7 +443,7 @@ describe('deleting an issued invoice', () => {
       { kind: 'DIS', number: 'DIS001', kept: false },
       { kind: 'DN', number: 'JR2610001', kept: true },
     ]);
-    // Not invoiced again: no numbers, no documents, Chea payment back to Unchecked.
+    // Not invoiced again: no numbers, no documents, broker payment back to Unchecked.
     expect(await a.row()).toMatchObject({
       invNo: null,
       disNo: null,

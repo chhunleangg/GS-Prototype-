@@ -3,7 +3,7 @@
 
 .sheetInvoice,
 .sheetDn {
-  --km-title: 'Khmer OS Muol Light', 'Khmer OS Muol', 'GS Moul', serif;
+  --km-title: 'Khmer OS Muol', 'Khmer OS Moul', 'GS Muol', 'GS Moul', serif;
   --km-body: 'Khmer OS Siemreap', 'GS Siemreap', 'GS Khmer', Arial, sans-serif;
   --en: 'Helvetica', Arial, sans-serif;
   padding: 10mm 8mm !important;
@@ -34,7 +34,7 @@
 /* ---------- Masthead ---------- */
 .masthead {
   /* Its own fonts, so it looks the same on any sheet (the account statement too). */
-  --km-title: 'Khmer OS Muol Light', 'Khmer OS Muol', 'GS Moul', serif;
+  --km-title: 'Khmer OS Muol', 'Khmer OS Moul', 'GS Muol', 'GS Moul', serif;
   --km-body: 'Khmer OS Siemreap', 'GS Siemreap', 'GS Khmer', Arial, sans-serif;
   --en: 'Helvetica', Arial, sans-serif;
   position: relative;
@@ -62,7 +62,7 @@
   object-fit: contain;
 }
 .companyKm {
-  font-family: 'Khmer OS Muol', 'Khmer OS Muol Light', 'GS Moul', serif;
+  font-family: 'Khmer OS Muol', 'Khmer OS Moul', 'GS Muol', 'GS Moul', serif;
   font-size: 13.5pt;
   font-weight: 500;
   margin-bottom: 3px;
@@ -115,7 +115,7 @@
   border-top: 3px solid #000;
 }
 .titleKm {
-  font-family: 'Khmer OS Muol', 'Khmer OS Muol Light', 'GS Moul', serif;
+  font-family: 'Khmer OS Muol', 'Khmer OS Moul', 'GS Muol', 'GS Moul', serif;
   font-size: 14pt;
   font-weight: 500;
   margin: 5px 0 1px;

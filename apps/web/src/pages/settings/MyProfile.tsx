@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ROLE_LABEL, profileUpdateSchema, type ProfileUpdate, type SessionUser } from '@gs/shared';
 import { useAuth } from '../../auth/AuthProvider';
+import { useAuthConfig } from '../../auth/authConfig';
 import { ChangePasswordModal } from '../../components/ChangePasswordModal';
 import { ErrorBanner, FieldError } from '../../components/ui';
 import { useToast } from '../../components/Toast';
@@ -21,6 +22,8 @@ export function MyProfile() {
   const [busy, setBusy] = useState<'photo' | 'name' | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [pwOpen, setPwOpen] = useState(false);
+  const authConfig = useAuthConfig();
+  const gsm = authConfig.provider === 'gsm';
   const [theme, setTheme] = useTheme();
   const {
     register,
@@ -101,7 +104,6 @@ export function MyProfile() {
           </div>
           <div className={s.photoText}>
             <h3>Profile picture</h3>
-            <p>Shown in the sidebar. PNG, JPG or WEBP; it's cropped to a square.</p>
             <div className={s.photoActions}>
               <button
                 type="button"
@@ -175,18 +177,29 @@ export function MyProfile() {
             </div>
             <div>
               <span>Password</span>
-              <button type="button" className={s.link} onClick={() => setPwOpen(true)}>
-                Change password
-              </button>
+              {!gsm ? (
+                <button type="button" className={s.link} onClick={() => setPwOpen(true)}>
+                  Change password
+                </button>
+              ) : authConfig.accountUrl ? (
+                <a className={s.link} href={authConfig.accountUrl} target="_blank" rel="noreferrer">
+                  Change in GSManagement
+                </a>
+              ) : (
+                <b>Managed in GSManagement</b>
+              )}
             </div>
           </div>
-          <p className={s.hint}>Your email and role are set by an Admin in Staff Management.</p>
+          <p className={s.hint}>
+            {gsm
+              ? 'Your username, password, role and permissions are managed in GSManagement.'
+              : 'Your email and role are set by an Admin in Staff Management.'}
+          </p>
         </form>
       </section>
       <section className={s.appearance}>
         <div>
           <h3>Appearance</h3>
-          <p>Light or dark theme for this browser.</p>
         </div>
         <div className={s.themes} role="group" aria-label="Theme">
           {(['light', 'dark'] as const).map((t) => (

@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import multer from 'multer';
+import { utf8Filter } from '../../lib/http';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -35,18 +36,20 @@ const FILE_TYPES = /\.(pdf|png|jpe?g|webp|xlsx|xls|csv|docx|doc|txt)$/i;
 const fileUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: CHAT_FILE_MAX_BYTES, files: 1 },
-  fileFilter: (_req, file, cb) =>
+  fileFilter: utf8Filter((_req, file, cb) =>
     FILE_TYPES.test(file.originalname)
       ? cb(null, true)
       : cb(badRequest('Allowed files: PDF, images (PNG/JPG/WEBP), Excel, CSV, Word or text')),
+  ),
 }).single('file');
 const photoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, cb) =>
+  fileFilter: utf8Filter((_req, file, cb) =>
     /\.(png|jpe?g|webp)$/i.test(file.originalname)
       ? cb(null, true)
       : cb(badRequest('Use a PNG, JPG or WEBP picture')),
+  ),
 }).single('file');
 const INLINE_TYPES = /^(application\/pdf|image\/(png|jpeg|webp))$/;
 const PHOTO_TYPES: Record<string, string> = {

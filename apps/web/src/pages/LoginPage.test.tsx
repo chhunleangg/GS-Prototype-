@@ -7,6 +7,9 @@ import { LoginPage } from './LoginPage';
 
 const login = vi.fn();
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ status: 'anonymous', login }) }));
+vi.mock('../auth/authConfig', () => ({
+  useAuthConfig: () => ({ provider: 'local', accountUrl: null }),
+}));
 
 const setup = () =>
   render(

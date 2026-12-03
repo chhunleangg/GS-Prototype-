@@ -127,7 +127,7 @@
 .track {
   display: flex;
   margin: 0;
-  padding: 22px 12px 18px;
+  padding: 18px 12px 14px;
   overflow-x: auto;
   list-style: none;
 }
@@ -304,7 +304,7 @@
 
 /* ---------- Side rail ---------- */
 .progressBody {
-  padding: 18px 20px;
+  padding: 14px 16px;
 }
 .bar {
   height: 8px;
@@ -355,7 +355,7 @@
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  padding: 16px 20px;
+  padding: 16px 16px;
   border: 0;
   background: none;
   color: inherit;
@@ -382,7 +382,7 @@
 }
 .remark {
   margin: 0;
-  padding: 16px 20px;
+  padding: 16px 16px;
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.5;

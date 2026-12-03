@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
+import { utf8Filter } from '../../lib/http';
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import {
@@ -26,6 +27,7 @@ const MAX_ROWS_PER_SHEET = 3000;
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  fileFilter: utf8Filter(),
   limits: {
     fileSize: ASSISTANT_FILE_MAX_BYTES,
     files: ASSISTANT_FILES_PER_REQUEST,

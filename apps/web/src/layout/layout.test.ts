@@ -3,13 +3,13 @@ import { crumbsFor, titleFor } from './nav';
 
 describe('titleFor', () => {
   it.each([
-    ['/overview', 'Overview'],
-    ['/plans', 'Shipping Plans'],
-    ['/plans/import', 'Shipping Plans'],
-    ['/plans/export', 'Shipping Plans'],
+    ['/overview', 'Dashboard'],
+    ['/plans', 'Shipment Management'],
+    ['/plans/import', 'Shipment Management'],
+    ['/plans/export', 'Shipment Management'],
     ['/plans/new', 'Create Shipment'],
-    ['/accounting', 'Accounting'],
-    ['/accounting/credit-notes', 'Chea Payments'],
+    ['/accounting', 'Financial Management'],
+    ['/accounting/credit-notes', 'Broker Payments'],
     ['/accounting/tax-invoices', 'Tax Invoice'],
     ['/cutstock', 'CDC Master List'],
     ['/staff', 'Staff Management'],
@@ -20,22 +20,22 @@ describe('titleFor', () => {
 
 describe('crumbsFor', () => {
   it.each([
-    ['/overview', ['Overview']],
-    ['/accounting', ['Accounting', 'Monthly']],
-    ['/accounting/billing', ['Accounting', 'Invoice to Clients', 'Clients']],
-    ['/accounting/tax-invoices', ['Accounting', 'Invoice to Clients', 'Tax Invoices']],
+    ['/overview', ['Dashboard']],
+    ['/accounting', ['Financial Management', 'Monthly Ledger']],
+    ['/accounting/billing', ['Financial Management', 'Client Invoices', 'Clients']],
+    ['/accounting/tax-invoices', ['Financial Management', 'Client Invoices', 'Tax Invoices']],
     [
       '/accounting/tax-invoices/abc',
-      ['Accounting', 'Invoice to Clients', 'Tax Invoices', 'Tax Invoice'],
+      ['Financial Management', 'Client Invoices', 'Tax Invoices', 'Tax Invoice'],
     ],
-    ['/accounting/billing/abc', ['Accounting', 'Invoice to Clients', 'Clients', 'Client']],
-    ['/accounting/record-summaries', ['Accounting', 'Expense to Clients']],
-    ['/co', ['CO', 'CO Plans']],
-    ['/plans/import', ['Shipping Plans', 'Import Plans']],
-    ['/plans/export', ['Shipping Plans', 'Export Plans']],
-    ['/reports/mih', ['Reports', 'MIH']],
-    ['/settings/company', ['Settings', 'Company']],
-    ['/plans/new', ['Shipping Plans', 'Create Shipment']],
-    ['/clients/abc', ['Clients', 'Client Details']],
+    ['/accounting/billing/abc', ['Financial Management', 'Client Invoices', 'Clients', 'Client']],
+    ['/accounting/record-summaries', ['Financial Management', 'Client Expenses']],
+    ['/co', ['CO Management', 'CO Plans']],
+    ['/plans/import', ['Shipment Management', 'Import Plans']],
+    ['/plans/export', ['Shipment Management', 'Export Plans']],
+    ['/reports/mih', ['Reports', 'MIH Report']],
+    ['/settings/company', ['System Settings', 'Company']],
+    ['/plans/new', ['Shipment Management', 'Create Shipment']],
+    ['/clients/abc', ['Client Management', 'Client Details']],
   ])('%s → %j', (path, crumbs) => expect(crumbsFor(path)).toEqual(crumbs));
 });

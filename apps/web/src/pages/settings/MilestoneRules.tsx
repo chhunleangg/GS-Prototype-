@@ -57,10 +57,6 @@ export function MilestoneRules({ manage }: { manage: boolean }) {
       <div className="card-header-row">
         <div>
           <h3>Shipment milestone rules</h3>
-          <p className="create-header-desc">
-            Adjust suggested calendar-day offsets and owners. Open milestones re-plan when shipment
-            dates or these rules change.
-          </p>
         </div>
       </div>
       <ErrorBanner error={list.error ?? save.error} />

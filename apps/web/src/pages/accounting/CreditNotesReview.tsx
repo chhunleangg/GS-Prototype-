@@ -68,7 +68,7 @@ export const checkIcon = svg(
 );
 
 /**
- * Accounting → Chea Payments: the broker's submitted Credit Note vouchers, for accounting
+ * Accounting → Broker Payments: the broker's submitted Credit Note vouchers, for accounting
  * to check off. Drafts stay with the broker (sidebar → Credit Note) until submitted.
  * The four stat cards double as the status filter.
  */
@@ -197,7 +197,7 @@ export function CreditNotesReview() {
                     <span className={s.emptyIcon}>
                       {icons.creditnote({ width: 22, height: 22 })}
                     </span>
-                    <b>{filtered ? 'Nothing matches these filters' : 'No Chea payments yet'}</b>
+                    <b>{filtered ? 'Nothing matches these filters' : 'No broker payments yet'}</b>
                     <span>
                       {filtered
                         ? 'Try another client, month or status.'

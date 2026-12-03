@@ -27,6 +27,7 @@ import { icons } from '../../layout/icons';
 import { fmtDate, fmtMoney } from '../../lib/format';
 import m from '../creditnoted/PackMenu.module.css';
 import { formResolver } from '../../lib/zodForm';
+import { confirmDialog } from '../../components/Dialog';
 
 const n = (v: string | null | undefined) =>
   v === null || v === undefined ? '' : String(Number(v));
@@ -120,7 +121,7 @@ export function LedgerModal({ row, onClose }: { row: LedgerRow | null; onClose: 
   const onSubmit = handleSubmit(async (values) => {
     if (row) {
       // Numbers are given on approval and released by deleting the invoice, never typed.
-      // The Chea payment status follows the month's clear fee payments.
+      // The broker payment status follows the month's clear fee payments.
       const {
         declarationId: _d,
         invNo: _i,
@@ -142,7 +143,7 @@ export function LedgerModal({ row, onClose }: { row: LedgerRow | null; onClose: 
   });
 
   const remove = async () => {
-    if (!row || !window.confirm(`Delete the ledger entry for ${row.declareNo}?`)) return;
+    if (!row || !(await confirmDialog(`Delete the ledger entry for ${row.declareNo}?`))) return;
     await del.mutateAsync(row.id);
     toast('Ledger entry deleted.');
     onClose();
@@ -271,10 +272,10 @@ export function LedgerModal({ row, onClose }: { row: LedgerRow | null; onClose: 
           {money('disTotal', 'DIS (disbursement)')}
           {money('dnTotal', 'DN total')}
           <div className="form-field-group">
-            <label>Chea payment</label>
+            <label>Broker payment</label>
             <div
               className="form-field-box"
-              title="Set by the month's clear fee payments to Chea"
+              title="Set by the month's clear fee payments to the broker"
               style={{ display: 'flex', alignItems: 'center' }}
             >
               <CheaPill status={row?.cheaStatus} />

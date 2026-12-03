@@ -115,6 +115,7 @@ export async function getClient(id: string, withProfit: boolean): Promise<Client
     cdcIssueDate: row!.cdcIssueDate,
     thcBilledApart: row!.thcBilledApart,
     createdAt: row!.createdAt.toISOString(),
+    updatedAt: row!.updatedAt.toISOString(),
     importCount: e.imports,
     exportCount: e.exports,
     cutStockItems: e.cut,

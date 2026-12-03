@@ -1,0 +1,136 @@
+/* App pop-ups: centred card, coloured circle icon, title, message, buttons. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  animation: fade 0.15s ease;
+}
+.card {
+  --tone: var(--status-progress-fg);
+  --tone-bg: var(--status-progress-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(400px, 100%);
+  padding: 22px 20px 18px;
+  border-radius: 18px;
+  background: var(--bg-surface-elevated, var(--bg-surface));
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  text-align: center;
+  animation: pop 0.18s ease;
+}
+.card[data-tone='danger'] {
+  --tone: var(--status-exception-fg);
+  --tone-bg: var(--status-exception-bg);
+}
+.card[data-tone='warning'] {
+  --tone: var(--status-pending-fg);
+  --tone-bg: var(--status-pending-bg);
+}
+.card[data-tone='success'] {
+  --tone: var(--status-completed-fg);
+  --tone-bg: var(--status-completed-bg);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 14px;
+  border: 3px solid var(--tone);
+  border-radius: 50%;
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+.title {
+  margin: 0 0 6px;
+  color: var(--tone);
+  font-size: 19px;
+  font-weight: 700;
+}
+.message {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.input {
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+.input:focus {
+  border-color: var(--tone);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--tone-bg);
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+.cancel,
+.ok {
+  min-width: 108px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    filter 0.15s ease,
+    background 0.15s ease;
+}
+.cancel {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.cancel:hover {
+  background: var(--bg-subtle);
+}
+.ok {
+  border: 1px solid var(--tone);
+  background: var(--tone);
+  color: #fff;
+}
+.ok:hover {
+  filter: brightness(1.08);
+}
+.cancel:focus-visible,
+.ok:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .card {
+    animation: none;
+  }
+}

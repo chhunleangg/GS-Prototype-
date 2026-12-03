@@ -514,7 +514,6 @@ export function MyWorkView({
             <header className={s.panelHead}>
               <div>
                 <h2 id="mw-alerts">Alerts</h2>
-                <p>Checks the system found on your shipping plans</p>
               </div>
               {d && d.alerts.length > 0 && <span className={s.count}>{d.alerts.length}</span>}
             </header>

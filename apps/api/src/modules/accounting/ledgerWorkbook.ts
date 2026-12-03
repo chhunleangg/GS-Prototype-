@@ -41,7 +41,7 @@ const portNo = (v: string | null) => (v && /^\d+$/.test(v) ? Number(v) : v);
 
 function columns(vatHeader: string): Col[] {
   return [
-    { header: 'CHEA\nPAYMENT', width: 14, value: (r) => cheaText(r.cheaStatus), align: 'center' },
+    { header: 'BROKER\nPAYMENT', width: 14, value: (r) => cheaText(r.cheaStatus), align: 'center' },
     { header: 'PORT\nNUMBER', width: 10, value: (r) => portNo(r.portNo), align: 'center' },
     { header: 'PORT\nCODE', width: 12, value: (r) => r.portCode, align: 'center' },
     { header: 'PORT\nNAME', width: 18, value: (r) => r.portName, align: 'center' },
@@ -227,7 +227,7 @@ export function addMonthlyLedgerSheet(
     if (i >= 14 && i <= 22) cell.numFmt = MONEY;
   }
 
-  // Under the total: the month's clear fees paid to Chea and still owed.
+  // Under the total: the month's clear fees paid to the broker and still owed.
   const cents = (s: string) => Math.round(Number(s) * 100);
   const clearBy = (status: string) =>
     data

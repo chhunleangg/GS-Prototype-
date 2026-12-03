@@ -78,7 +78,7 @@
 }
 .panel,
 .summary {
-  padding: 20px 22px;
+  padding: 16px 18px;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: var(--bg-surface);
@@ -158,7 +158,7 @@
   color: var(--text-tertiary);
 }
 .inline {
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 .typeChoice {
   display: grid;
@@ -286,7 +286,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 .summary dl {
   display: grid;

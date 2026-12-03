@@ -37,6 +37,7 @@ import { AgencyDisModal, DraftsModal, ReceiptModal } from './BillingDialogs';
 import { DeleteInvoiceDialog } from './DeleteInvoiceDialog';
 import b from './Billing.module.css';
 import { PrintLink } from '../../components/PrintLink';
+import { confirmDialog, promptDialog } from '../../components/Dialog';
 
 // The print layouts load only when a row's preview is first opened.
 const RowPreviewModal = lazy(() => import('./RowPreviewModal'));
@@ -91,11 +92,11 @@ function Workspace({
   const separateAgency = async (r: BillingShipmentRow) => {
     const dis = r.docs.disbursements.find((d) => d.status === 'ISSUED');
     if (
-      !window.confirm(
+      !(await confirmDialog(
         `Separate ${dis?.number ?? 'the DIS'} of ${r.declareNo}?\n\n` +
           `${dis?.number ?? 'The DIS'} stays as issued (number, date, amount) on an Invoice/THC row of its own in ${monthName(month)}. ` +
           `The tax invoice and debit note stay on the shipment and move to its declare month, with numbers in that month's order.`,
-      )
+      ))
     )
       return;
     try {
@@ -124,10 +125,10 @@ function Workspace({
 
   const issueAll = async () => {
     if (
-      !window.confirm(
+      !(await confirmDialog(
         `Issue ${s.drafts} draft${s.drafts === 1 ? '' : 's'} for ${m.client.code} · ${monthName(month)}?\n\n` +
           'Check their lines first: once issued, their numbers and totals go into the Monthly Ledger and the number and date are fixed. Drafts with a $0.00 total are skipped.',
-      )
+      ))
     )
       return;
     const r = await issue.mutateAsync(month);
@@ -585,7 +586,7 @@ function StatementPanel({
   const due = Number(st.balance);
   const total = Number(st.total);
   const doVoid = async (r: OfficialReceipt) => {
-    const reason = window.prompt(
+    const reason = await promptDialog(
       `Cancel receipt ${r.receiptNo} (${fmtMoney(r.amount)})? It keeps its number, and the amount becomes due again.\n\nReason (kept in the audit log):`,
     );
     if (!reason) return;

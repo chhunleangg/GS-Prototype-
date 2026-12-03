@@ -65,7 +65,7 @@
     flex-direction: column;
   }
   .fill > :global(.card) {
-    padding: 16px 20px 14px;
+    padding: 16px 16px 14px;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -88,7 +88,7 @@
 
 /* ---- Grouped table ---- */
 .table td {
-  padding: 9px 12px;
+  padding: 8px 12px;
   font-variant-numeric: tabular-nums;
 }
 /* The group band over the column headers: a coloured top rule and label per group. Fixed

@@ -23,7 +23,7 @@
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-  padding: 22px 24px;
+  padding: 18px 20px;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
@@ -78,7 +78,7 @@
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 22px;
+  gap: 6px 18px;
 }
 .inline b {
   margin-left: 6px;

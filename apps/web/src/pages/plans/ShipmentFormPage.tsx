@@ -63,6 +63,7 @@ import {
 import { ShipmentOverview } from './ShipmentOverview';
 import f from './ShipmentForm.module.css';
 import { fi, type FormIcon } from './formIcons';
+import { confirmDialog } from '../../components/Dialog';
 
 interface Step {
   label: string;
@@ -292,9 +293,9 @@ function ShipmentForm({
   const remove = async () => {
     if (
       !detail ||
-      !window.confirm(
+      !(await confirmDialog(
         `Delete ${detail.reference}? Its CDC lines will be released back to the cut-stock balance.`,
-      )
+      ))
     )
       return;
     try {
@@ -334,8 +335,8 @@ function ShipmentForm({
   };
 
   /** ⋯ → Cancel Edit: drop the changes and go back to viewing. */
-  const cancelEdit = () => {
-    if (isDirty && !window.confirm('Discard your changes?')) return;
+  const cancelEdit = async () => {
+    if (isDirty && !(await confirmDialog('Discard your changes?'))) return;
     methods.reset();
     setViolations(null);
     setEditing(false);

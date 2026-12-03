@@ -315,8 +315,9 @@ export function useVerifySeals() {
   });
 }
 
-export function useSealPlans(query: Query & { year: number }) {
+export function useSealPlans(query: Query & { year: number }, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...queryKeys.sealPlans, query],
     queryFn: () => api<SealPlanRow[]>('/seal-plans', { query }),
     placeholderData: keepPreviousData,

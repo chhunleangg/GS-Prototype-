@@ -8,6 +8,7 @@ import { useToast } from '../../components/Toast';
 import { api, ApiError } from '../../lib/api';
 import { icons } from '../../layout/icons';
 import h from './PublicHolidays.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const fmt = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -77,11 +78,11 @@ export function InvoiceManagement({ manage }: { manage: boolean }) {
       setError(err instanceof ApiError ? err.message : 'Could not save the VAT rate.');
     }
   };
-  const remove = (r: VatRate) => {
+  const remove = async (r: VatRate) => {
     if (
-      !window.confirm(
+      !(await confirmDialog(
         `Remove VAT ${fmtVatPercent(r.percent)}% from ${fmt(r.effectiveDate)}? Documents already made keep their VAT.`,
-      )
+      ))
     )
       return;
     void del.mutateAsync(r.id).then(() => toast('VAT rate removed.'));

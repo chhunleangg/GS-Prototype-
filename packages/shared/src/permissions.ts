@@ -24,7 +24,7 @@ export const PERMISSIONS = [
   'cutstock:override',
   'accounting:read',
   'accounting:write',
-  /** Credit Note (Chea / customs broker payment vouchers), separate from the rest of accounting. */
+  /** Credit Note (broker / customs broker payment vouchers), separate from the rest of accounting. */
   'creditnotes:read',
   'creditnotes:write',
   /** Record Summary (each shipment's summary sheet), separate so Operations can work on it. */
@@ -108,7 +108,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<RoleCode, Permission[]> = {
   ],
   VIEWER: READ_ALL.filter((p) => p !== 'audit:read' && p !== 'staff:read' && p !== 'reports:read'),
   /**
-   * The customs broker (Chea): writes Credit Note vouchers, can look up shipments, checks the
+   * The customs broker (broker): writes Credit Note vouchers, can look up shipments, checks the
    * containers' seals in Seal Plans and manages the drivers and trucks (Drivers).
    */
   CUSTOMS_BROKER: [
@@ -194,4 +194,56 @@ export function clientsFor(
 
 export function hasPermission(granted: readonly string[], needed: Permission): boolean {
   return granted.includes(needed);
+}
+
+/**
+ * GSManagement permission names (its AppPermission enum, LogisticsPermissions.cs) → ours.
+ * When sign-in goes through GSManagement, a user's permissions are the ones here that their
+ * GSManagement roles grant. Keep in step with LogisticsPermissions.cs.
+ */
+export const GSM_PERMISSION_MAP: Record<string, Permission> = {
+  ViewDashboard: 'dashboard:read',
+  ViewShipment: 'shipments:read',
+  EditShipment: 'shipments:write',
+  DeleteShipment: 'shipments:delete',
+  ViewSealPlan: 'sealplans:read',
+  EditSealPlan: 'sealplans:write',
+  VerifySealPlan: 'sealplans:verify',
+  ViewDriver: 'drivers:read',
+  EditDriver: 'drivers:write',
+  ViewLogisticsClient: 'clients:read',
+  EditLogisticsClient: 'clients:write',
+  ViewCutStock: 'cutstock:read',
+  EditCutStock: 'cutstock:write',
+  OverrideCutStock: 'cutstock:override',
+  ViewAccounting: 'accounting:read',
+  EditAccounting: 'accounting:write',
+  ViewCreditNote: 'creditnotes:read',
+  EditCreditNote: 'creditnotes:write',
+  ViewRecordSummary: 'recordsummaries:read',
+  EditRecordSummary: 'recordsummaries:write',
+  ViewQuotation: 'quotations:read',
+  EditQuotation: 'quotations:write',
+  ViewQuotationCost: 'quotations:cost',
+  ViewReport: 'reports:read',
+  EditReport: 'reports:write',
+  ViewDocument: 'documents:read',
+  EditDocument: 'documents:write',
+  ViewFollowUp: 'followups:read',
+  EditFollowUp: 'followups:write',
+  ViewStaff: 'staff:read',
+  ManageStaff: 'staff:manage',
+  ViewSettings: 'settings:read',
+  ManageSettings: 'settings:manage',
+  ViewAuditLog: 'audit:read',
+};
+
+/** Our permissions among a GSManagement user's (unknown names are ignored). */
+export function fromGsmPermissions(names: readonly string[]): Permission[] {
+  const out = new Set<Permission>();
+  for (const n of names) {
+    const p = GSM_PERMISSION_MAP[n];
+    if (p) out.add(p);
+  }
+  return PERMISSIONS.filter((p) => out.has(p));
 }

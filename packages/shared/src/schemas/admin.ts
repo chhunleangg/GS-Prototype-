@@ -104,7 +104,72 @@ export interface StaffMember {
   /** null = every client. */
   clientIds: string[] | null;
   clientScopes: ClientScopes;
+  /** The GSManagement user this account signs in as (when sign-in goes through GSManagement). */
+  gsmUserId: number | null;
+  /** Our permissions their GSManagement roles grant, as of their last sign-in or refresh. */
+  gsmPermissions: Permission[] | null;
 }
+
+/* ---------- GSManagement users, roles and permissions (Staff Management, GSM sign-in) ---------- */
+
+export interface GsmPermission {
+  id: number;
+  /** GSManagement's name, e.g. ViewShipment, CreateUser. */
+  permissionName: string;
+  description?: string | null;
+  /** GSManagement's grouping, e.g. Shipment, User, Attendance. */
+  module: string;
+}
+export interface GsmRole {
+  id: number;
+  roleName: string;
+  description: string | null;
+  createdAt?: string;
+  permissions: { id: number; permissionName: string; module?: string }[];
+}
+export interface GsmUser {
+  id: number;
+  userName: string;
+  email: string;
+  isActive: boolean;
+  imageUrl: string | null;
+  roles: { id: number; roleName: string; permissions: { id: number; permissionName: string }[] }[];
+}
+export interface GsmPaged<T> {
+  items: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+const gsmUserName = z.string().trim().min(2, 'Enter a username').max(100);
+const gsmEmail = z.string().trim().toLowerCase().email('Enter a valid email address').max(200);
+const gsmRoleIds = z.array(z.number().int().positive()).max(50);
+
+export const gsmUserCreateSchema = z.object({
+  userName: gsmUserName,
+  email: gsmEmail,
+  password: passwordSchema,
+  roleIds: gsmRoleIds.default([]),
+});
+export const gsmUserUpdateSchema = z.object({
+  userName: gsmUserName,
+  email: gsmEmail,
+  isActive: z.boolean(),
+  /** Blank = keep the current password. */
+  newPassword: z.preprocess((v) => (v === '' ? undefined : v), passwordSchema.optional()),
+  /** Replaces all their roles. */
+  roleIds: gsmRoleIds,
+});
+export const gsmRoleInputSchema = z.object({
+  roleName: z.string().trim().min(2, 'Enter a role name').max(50),
+  description: z.string().trim().max(200).default(''),
+  permissionIds: z.array(z.number().int().positive()).max(500).default([]),
+});
+export type GsmUserCreate = z.infer<typeof gsmUserCreateSchema>;
+export type GsmUserUpdate = z.infer<typeof gsmUserUpdateSchema>;
+export type GsmRoleInput = z.infer<typeof gsmRoleInputSchema>;
 
 export interface RoleInfo {
   code: RoleCode;
@@ -457,6 +522,7 @@ export const quotationRateInputSchema = z.object({
   templateKey: z.string().min(1),
   chargeId: z.string().uuid('Choose a charge'),
   clientId: optUuid,
+  factoryId: optUuid,
   label: z.string().trim().min(1, 'Enter the line number, e.g. 2 or 1A').max(10),
   unit: optText(80),
   remark: optText(300),
@@ -465,6 +531,23 @@ export const quotationRateInputSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).max(100000).optional(),
 });
 export type QuotationRateInput = z.input<typeof quotationRateInputSchema>;
+
+/** A factory goods are trucked to / from (Setup › Factories). */
+export interface Factory {
+  id: string;
+  clientId: string;
+  name: string;
+  address: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
+export const factoryInputSchema = z.object({
+  clientId: z.string().uuid('Choose the client that owns the factory'),
+  name: z.string().trim().min(2, 'Enter the factory name, e.g. SPORTLINE – Bati, Takeo').max(80),
+  address: optText(300),
+  isActive: z.boolean().default(true),
+});
+export type FactoryInput = z.input<typeof factoryInputSchema>;
 export type QuotationRate = QuoteRateLine;
 
 /** How a port prices: SEA = 20'/40'/LCL (container ports, dry port, land border), AIR = weight breaks. */

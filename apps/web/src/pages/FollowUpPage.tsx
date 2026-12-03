@@ -17,6 +17,7 @@ import { queryKeys } from '../lib/queryKeys';
 import { formResolver } from '../lib/zodForm';
 import { MyWorkView } from './followup/MyWorkView';
 import s from './FollowUpPage.module.css';
+import { confirmDialog } from '../components/Dialog';
 
 const STATUS: Record<
   FollowUpStatus,
@@ -125,7 +126,6 @@ function FollowUpModal({ row, onClose }: { row: FollowUpRow | null; onClose: () 
   return (
     <Modal
       title={row ? `${row.reference} · ${row.subject}` : 'Add follow-up'}
-      sub="Due times are Phnom Penh time."
       onClose={onClose}
       width={720}
     >
@@ -255,8 +255,8 @@ function FollowUpModal({ row, onClose }: { row: FollowUpRow | null; onClose: () 
               <button
                 type="button"
                 className="btn-delete-shipment"
-                onClick={() =>
-                  window.confirm('Delete this follow-up?') &&
+                onClick={async () =>
+                  (await confirmDialog('Delete this follow-up?')) &&
                   void del.mutateAsync(undefined).then(() => {
                     toast('Deleted.');
                     onClose();

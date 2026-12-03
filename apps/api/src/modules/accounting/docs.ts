@@ -24,6 +24,7 @@ import {
   type CreditNoteMessage,
   type RecordSummaryMessage,
   type CreditNoteReviewCounts,
+  type BrokerExpenseSummary,
   type CreditNoteReviewRow,
   type CreditNoteReviewStatus,
   type RecordSummaryReviewRow,
@@ -70,6 +71,7 @@ import {
   type NumberKind,
 } from './numbers';
 import { LEDGER_DATE, serviceLedgerDate } from './ledgerDate';
+import { brokerMonths, CHEA_JOIN, CHEA_STATUS } from './clearFeePayments';
 import { separateIfIssuedEarly, syncAgencyLine } from './agencyLine';
 
 type Row = Record<string, unknown>;
@@ -276,10 +278,11 @@ const KIND: Record<IssueDatedType, NumberKind> = {
   'debit-notes': 'DN',
 };
 const LEDGER_FIELD = { INV: 'invNo', DIS: 'disNo', DN: 'dnNo' } as const;
+const LEDGER_COL = { INV: 'inv_no', DIS: 'dis_no', DN: 'dn_no' } as const;
 
 /**
  * A shipment document's number, date and rates, from its Monthly Ledger entry: the number
- * given when its record summary was approved, the issue date (next working day after
+ * given when its record summary was approved (or, without one, when the document is saved), the issue date (next working day after
  * clearance), that day's exchange rate and the entry's VAT percent. One live document of each
  * type per shipment.
  */
@@ -288,6 +291,7 @@ async function fromLedger(
   type: IssueDatedType,
   recordId: string,
   exceptDocId: string | null,
+  req: Request,
 ): Promise<Row> {
   const cfg = CONFIG[type];
   const [r] = await queryRows<{
@@ -306,12 +310,7 @@ async function fromLedger(
         WHERE a.id = ${recordId}`,
   );
   if (!r) throw businessRule('The linked ledger entry does not exist');
-  const number = r[LEDGER_FIELD[KIND[type]]];
   const label = BILLING_LABEL[type].toLowerCase();
-  if (!number)
-    throw businessRule(
-      `${r.declareNo} has no ${label} number yet. It gets one when its record summary is approved.`,
-    );
   const [other] = await queryRows<{ number: string }>(
     tx,
     sql`SELECT ${sql.raw(cfg.numberSql!)} AS number FROM ${sql.raw(cfg.sqlTable)}
@@ -319,6 +318,23 @@ async function fromLedger(
           ${exceptDocId ? sql`AND id <> ${exceptDocId}` : sql``} LIMIT 1`,
   );
   if (other) throw conflict(`${r.declareNo} already has ${label} ${other.number}`);
+  let number = r[LEDGER_FIELD[KIND[type]]];
+  if (!number) {
+    // No record summary approved yet: accounting invoices it anyway, and the shipment takes
+    // its number now, in ledger-date order like any other (resequence).
+    await assignNumbers(tx, recordId, req, [KIND[type]]);
+    await resequence(tx, req);
+    const [n] = await queryRows<{ number: string | null }>(
+      tx,
+      sql`SELECT ${sql.raw(LEDGER_COL[KIND[type]])} AS number FROM accounting_records
+          WHERE id = ${recordId}`,
+    );
+    number = n?.number ?? null;
+  }
+  if (!number)
+    throw businessRule(
+      `${r.declareNo} has no ${label}: its approved record summary has no charges for one.`,
+    );
   return {
     [cfg.numberCol!]: number,
     [cfg.dateCol]: r.invDate,
@@ -438,7 +454,7 @@ export async function createDoc(type: BillingDocType, typed: Input, req: Request
         // Never typed: a shipment's document takes its Monthly Ledger number and date.
         values[cfg.numberCol!] = undefined;
         if (input.accountingRecordId)
-          Object.assign(values, await fromLedger(tx, type, input.accountingRecordId, null));
+          Object.assign(values, await fromLedger(tx, type, input.accountingRecordId, null, req));
       }
       if (type === 'record-summaries')
         Object.assign(values, await ledgerNumbers(tx, input.accountingRecordId ?? null));
@@ -556,7 +572,7 @@ export async function updateDoc(
           ...(cfg.kind !== 'plain' ? { exchangeRate: before.exchangeRate } : {}),
         });
       else if (linked)
-        Object.assign(values, await fromLedger(tx, type, input.accountingRecordId!, id));
+        Object.assign(values, await fromLedger(tx, type, input.accountingRecordId!, id, req));
       else if (resubmit) {
         if (cfg.numberCol) values[cfg.numberCol] = before[cfg.numberCol]; // keeps its number
       } else {
@@ -1657,7 +1673,7 @@ export type ReleasedSet = ReleasedInvoiceSet;
 
 /**
  * Deletes a shipment's tax invoice, DIS and debit note (drafts and issued; cancelled ones are
- * kept), takes their numbers and totals off its Monthly Ledger entry, and sends its Chea
+ * kept), takes their numbers and totals off its Monthly Ledger entry, and sends its broker
  * payment back to Unchecked so it is "not invoiced" again. The numbers are released: the next
  * approved shipment takes them (one already waiting takes them now, earliest clearance
  * first); a number that was the highest of its run simply comes back as the next one.
@@ -1733,7 +1749,7 @@ export async function releaseInvoiceSet(
       .where(eq(accountingRecords.id, recordId));
     await recompute(tx, recordId);
     // Not invoiced again: it waits for accounting to approve its record summary (or check its
-    // Chea payment) once more. Deleting one document does this too, or the numbering would
+    // broker payment) once more. Deleting one document does this too, or the numbering would
     // give the shipment a new number for it straight away; it keeps its other numbers.
     await tx
       .update(recordSummaries)
@@ -1867,8 +1883,11 @@ export async function listCreditNoteReview(p: {
           cl.id AS "clientId", cl.code AS "clientCode", cl.name AS "clientName",
           x.direction, x.transport_mode AS "transportMode", t.declare_no AS "declareNo",
           t.quantity_text AS "quantityText", po.short_name AS port, t.total::text AS total,
-          t.status, t.review_status AS "reviewStatus", count(*) OVER () AS total_count
-        ${from} ${whereAll(c)}
+          t.status, t.review_status AS "reviewStatus",
+          CASE WHEN a.id IS NOT NULL AND t.status = 'ISSUED' AND t.review_status = 'CHECKED'
+               THEN ${CHEA_STATUS} END AS payment,
+          count(*) OVER () AS total_count
+        ${from} ${CHEA_JOIN} ${whereAll(c)}
         -- By number, newest first: CN26-037 is year 26, no. 37 (the counter restarts each year).
         -- [0-9], not a backslash class: the sql tag drops backslashes.
         ORDER BY substring(t.cn_no from '^CN([0-9]+)-')::int DESC NULLS FIRST,
@@ -1876,6 +1895,79 @@ export async function listCreditNoteReview(p: {
                  t.cn_date DESC, t.created_at DESC ${paginate(p.page, p.pageSize)}`,
   );
   return { ...toPaginated(rows, p.page, p.pageSize), counts: counts! };
+}
+
+/**
+ * The Credit Note page's headline for its filters (client, import / export, month, year):
+ * the broker's expenses on clearance, how much is approved, paid and still to pay, what is
+ * waiting, and the declared shipments with no credit note yet; plus the year month by month.
+ */
+export async function brokerExpenseSummary(p: {
+  clientId?: string | undefined;
+  clientIds?: string[] | undefined;
+  direction?: string | undefined;
+  month?: number | undefined;
+  year?: number | undefined;
+}): Promise<BrokerExpenseSummary> {
+  const c = [sql`t.status <> 'VOID'`];
+  const d = [sql`d.declare_no IS NOT NULL`, sql`s.deleted_at IS NULL`];
+  if (p.clientId) {
+    c.push(sql`t.client_id = ${p.clientId}`);
+    d.push(sql`s.client_id = ${p.clientId}`);
+  }
+  const scoped = clientCondition(sql`t.client_id`, p.clientIds);
+  if (scoped) c.push(scoped);
+  const scopedShip = clientCondition(sql`s.client_id`, p.clientIds);
+  if (scopedShip) d.push(scopedShip);
+  if (p.direction) {
+    c.push(sql`x.direction = ${p.direction}`);
+    d.push(sql`s.direction = ${p.direction}`);
+  }
+  if (p.year) {
+    c.push(sql`extract(year FROM t.cn_date) = ${p.year}`);
+    d.push(sql`extract(year FROM d.declare_date) = ${p.year}`);
+  }
+  if (p.month) {
+    c.push(sql`extract(month FROM t.cn_date) = ${p.month}`);
+    d.push(sql`extract(month FROM d.declare_date) = ${p.month}`);
+  }
+  const fig = (cond: SQL) =>
+    sql`json_build_object('count', count(*) FILTER (WHERE ${cond}),
+          'amount', coalesce(sum(t.total) FILTER (WHERE ${cond}), 0)::text)`;
+  const approved = sql`t.status = 'ISSUED' AND t.review_status = 'CHECKED' AND a.id IS NOT NULL`;
+  const [r] = await queryRows<Omit<BrokerExpenseSummary, 'missing' | 'months'>>(
+    db,
+    sql`SELECT ${fig(sql`true`)} AS expenses,
+               ${fig(sql`t.status = 'DRAFT'`)} AS drafts,
+               ${fig(sql`t.status = 'ISSUED' AND t.review_status <> 'CHECKED'`)} AS waiting,
+               ${fig(approved)} AS approved,
+               ${fig(sql`${approved} AND ${CHEA_STATUS} = 'PAID'`)} AS paid,
+               ${fig(sql`${approved} AND ${CHEA_STATUS} <> 'PAID'`)} AS unpaid
+        FROM credit_notes t
+        LEFT JOIN accounting_records a ON a.id = t.accounting_record_id
+        ${CHEA_JOIN}
+        LEFT JOIN LATERAL (
+          SELECT s.direction FROM customs_declarations d JOIN shipments s ON s.id = d.shipment_id
+          WHERE d.id = a.declaration_id
+             OR (a.declaration_id IS NULL AND lower(d.declare_no) = lower(t.declare_no))
+          ORDER BY d.created_at DESC LIMIT 1
+        ) x ON true
+        ${whereAll(c)}`,
+  );
+  const [m] = await queryRows<{ n: number }>(
+    db,
+    sql`SELECT count(*)::int AS n FROM customs_declarations d JOIN shipments s ON s.id = d.shipment_id
+        ${whereAll(d)} AND NOT EXISTS (
+          SELECT 1 FROM credit_notes t LEFT JOIN accounting_records a ON a.id = t.accounting_record_id
+          WHERE t.status <> 'VOID'
+            AND (a.declaration_id = d.id OR (t.client_id = s.client_id
+                 AND upper(replace(t.declare_no, ' ', '')) = upper(replace(d.declare_no, ' ', '')))))`,
+  );
+  // Payments are for every client together: only shown to someone who sees every client.
+  const months = p.clientIds
+    ? []
+    : await brokerMonths(p.year ?? Number(new Date().toISOString().slice(0, 4)));
+  return { ...r!, missing: m!.n, months };
 }
 
 /**

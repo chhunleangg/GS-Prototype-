@@ -12,6 +12,7 @@ import { useToast } from '../../components/Toast';
 import { icons } from '../../layout/icons';
 import { fmtDate, fmtNum } from '../../lib/format';
 import c from './ClearFeePayments.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date());
@@ -24,7 +25,7 @@ interface Draft {
 }
 
 /**
- * In the Monthly Ledger's pager row: the month's clear fee against what has been paid to Chea,
+ * In the Monthly Ledger's pager row: the month's clear fee against what has been paid to the broker,
  * often in two or three parts, each with its pay date and a remark. One summary line; clicking
  * it opens the payments above it, over the rows, so the table keeps its height.
  */
@@ -56,7 +57,7 @@ export function ClearFeePayments({ month }: { month: string }) {
         <span className={c.chevron} aria-hidden="true">
           ▸
         </span>
-        <span className={c.title}>Clear fee paid to Chea</span>
+        <span className={c.title}>Clear fee paid to broker</span>
         {data && (
           <span className={c.figures}>
             <span>
@@ -306,10 +307,10 @@ function PaymentRow({
               title="Delete"
               aria-label={`Delete payment of ${fmtDate(p.paidOn)}`}
               disabled={del.isPending}
-              onClick={() =>
-                window.confirm(
+              onClick={async () =>
+                (await confirmDialog(
                   `Delete the payment of $${fmtNum(p.amount, 2)} on ${fmtDate(p.paidOn)}?`,
-                ) && void del.mutateAsync(p.id).then(() => toast('Payment deleted.'))
+                )) && void del.mutateAsync(p.id).then(() => toast('Payment deleted.'))
               }
             >
               {icons.trash({})}

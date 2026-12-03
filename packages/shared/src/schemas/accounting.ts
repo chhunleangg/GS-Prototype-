@@ -23,7 +23,7 @@ const money = (allowEmpty = true) => decimal(2, { min: 0, allowEmpty }).transfor
 /* ------------------------------ Monthly ledger ------------------------------ */
 
 /**
- * A ledger row (Chea payment / Monthly Ledger). VAT, net profit and — unless given —
+ * A ledger row (broker payment / Monthly Ledger). VAT, net profit and — unless given —
  * commission, invoice date and exchange rate are computed by the server.
  */
 export const ledgerInputSchema = z.object({
@@ -122,7 +122,7 @@ export interface LedgerSummary {
   unpaid: number;
 }
 
-/* ------------------------ Clear fee payments (to Chea) ------------------------ */
+/* ------------------------ Clear fee payments (to the broker) ------------------------ */
 
 /**
  * One payment to the customs broker against a month's clear fees. A month is often paid in
@@ -183,14 +183,23 @@ export interface ReleasedInvoiceSet {
 
 /** A shipment ready for a tax invoice, DIS or debit note (numbered, none made yet). */
 export interface EligibleRecord {
-  recordId: string;
+  /** The Monthly Ledger entry; null for a declaration not in the ledger yet. */
+  recordId: string | null;
+  declarationId: string;
+  shipmentReference: string;
   declareNo: string;
   declareDate: string;
+  /** The ledger entry's issue date; the declare date while it has no entry. */
   invDate: string;
   clientId: string;
   clientCode: string;
-  /** The number the document will take (record summaries: the invoice no., null until approved). */
+  /**
+   * The number the document will take; null when it has none yet (no approved record
+   * summary): it is given when the document is saved.
+   */
   number: string | null;
+  /** Its record summary (or the broker's payment) is approved by accounting. */
+  approved: boolean;
   direction: 'IMPORT' | 'EXPORT';
   hbl: string | null;
 }
@@ -546,6 +555,49 @@ export interface CreditNoteReviewRow {
   total: string;
   status: BillingDocStatus;
   reviewStatus: CreditNoteReviewStatus;
+  /**
+   * Has the company paid the broker for it: PAID / UNPAID once accounting approved it (its
+   * ledger month is settled or not); null before that.
+   */
+  payment: 'PAID' | 'UNPAID' | 'NA' | null;
+}
+
+/** A count of credit notes (shipments) and their total. */
+export interface BrokerExpenseFigure {
+  count: number;
+  amount: string;
+}
+
+/** Credit Note page headline: what clearance cost through the broker, and what is paid. */
+export interface BrokerExpenseSummary {
+  /** Every credit note not discarded: the broker's expenses. */
+  expenses: BrokerExpenseFigure;
+  /** Not submitted yet (drafts, or sent back to fix). */
+  drafts: BrokerExpenseFigure;
+  /** Submitted, waiting for accounting's check. */
+  waiting: BrokerExpenseFigure;
+  /** Approved by accounting: in the Monthly Ledger as the clear fee. */
+  approved: BrokerExpenseFigure;
+  /** Approved and paid to the broker (its ledger month is settled). */
+  paid: BrokerExpenseFigure;
+  /** Approved, not paid yet. */
+  unpaid: BrokerExpenseFigure;
+  /** Declared shipments in the period with no credit note yet. */
+  missing: number;
+  /**
+   * Month by month (ledger month, every client: payments cover all clients together): clear
+   * fee, paid, credit carried in from overpayments, balance. Empty for a user who sees only
+   * some clients.
+   */
+  months: {
+    month: string;
+    shipments: number;
+    fee: string;
+    paid: string;
+    carried: string;
+    balance: string;
+    settled: boolean;
+  }[];
 }
 /** A row of Accounting → Expense to Clients (submitted record summaries to check). */
 export interface RecordSummaryReviewRow {

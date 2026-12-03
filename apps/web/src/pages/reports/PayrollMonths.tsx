@@ -14,6 +14,7 @@ import { ApiError } from '../../lib/api';
 import { fmtMoney, fmtNum } from '../../lib/format';
 import { matchClient, payrollToSave, periodLabel, type PayrollReport } from './payroll';
 import s from './Payroll.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 /** "2026-10-23T08:15:00.000Z" → "23 Oct 2026". */
 const savedOn = (iso: string) =>
@@ -30,8 +31,12 @@ export function SavedMonths({ onOpen }: { onOpen: (id: string) => void }) {
   const del = useDeletePayrollMonth();
   const rows = list.data ?? [];
 
-  const remove = (id: string, label: string) => {
-    if (!window.confirm(`Delete the saved payroll for ${label}? The file itself isn't affected.`))
+  const remove = async (id: string, label: string) => {
+    if (
+      !(await confirmDialog(
+        `Delete the saved payroll for ${label}? The file itself isn't affected.`,
+      ))
+    )
       return;
     del.mutate(id, { onSuccess: () => toast(`${label} deleted.`) });
   };
@@ -43,9 +48,6 @@ export function SavedMonths({ onOpen }: { onOpen: (id: string) => void }) {
           Saved months <span className={s.muted}>{rows.length || ''}</span>
         </h3>
       </div>
-      <p className={s.sub} style={{ marginBottom: 10 }}>
-        Each payroll saved with “Save month”. Click a month to open it again without the file.
-      </p>
       {del.error ? <ErrorBanner error={del.error} /> : null}
       <div className={s.scrollX}>
         <table className="data-table-clean">

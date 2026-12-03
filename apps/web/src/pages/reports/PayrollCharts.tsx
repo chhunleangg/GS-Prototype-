@@ -51,7 +51,7 @@ function Card({
   children,
 }: {
   title: string;
-  sub: string;
+  sub?: string;
   wide?: boolean;
   children: React.ReactNode;
 }) {
@@ -59,7 +59,7 @@ function Card({
     <section className={`${s.card}${wide ? ` ${s.wide}` : ''}`}>
       <header>
         <h3>{title}</h3>
-        <p>{sub}</p>
+        {sub && <p>{sub}</p>}
       </header>
       {children}
     </section>
@@ -158,11 +158,7 @@ function DepartmentBars({ r }: { r: PayrollReport }) {
     Total: d.total,
   }));
   return (
-    <Card
-      wide
-      title="Female and male by department"
-      sub="Grouped by the letters of the card no.; hatched bar = department total"
-    >
+    <Card wide title="Female and male by department">
       <BarChart data={data} xDataKey="dept" aspectRatio="2.4 / 1" barGap={0.28}>
         <PatternLines
           id="payroll-bar-hatch"
@@ -214,7 +210,7 @@ function SalaryRings({ r }: { r: PayrollReport }) {
     color: COLORS[i]!,
   }));
   return (
-    <Card title="Gross salary by category" sub="Each ring is its share of the month’s gross">
+    <Card title="Gross salary by category">
       <div className={s.square}>
         <RingChart
           data={data}

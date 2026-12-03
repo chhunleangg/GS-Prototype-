@@ -6,6 +6,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import type {
+  Factory,
   MyWork,
   DeclarationRegisterRow,
   DocumentRow,
@@ -105,6 +106,12 @@ export const useQuotationServices = () =>
   useQuery({
     queryKey: ['quotations', 'services'],
     queryFn: () => api<QuotationService[]>('/quotations/services'),
+  });
+/** Factories goods are trucked to / from (Setup › Factories), for factory trucking prices. */
+export const useFactories = () =>
+  useQuery({
+    queryKey: ['quotations', 'factories'],
+    queryFn: () => api<Factory[]>('/quotations/factories'),
   });
 /** Setup › Rates: one port's prices (every port without a key). */
 export const useQuotationRates = (templateKey?: string) =>

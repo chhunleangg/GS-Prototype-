@@ -30,8 +30,8 @@ const ClientsPage = lazy(() =>
 const ClientDetailPage = lazy(() =>
   import('./pages/clients/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage })),
 );
-const AnalyticsPage = lazy(() =>
-  import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
+const ManagementPage = lazy(() =>
+  import('./pages/ManagementPage').then((m) => ({ default: m.ManagementPage })),
 );
 const CutStockPage = lazy(() =>
   import('./pages/CutStockPage').then((m) => ({ default: m.CutStockPage })),
@@ -437,7 +437,9 @@ export const router = createBrowserRouter([
       },
       { path: 'clients', element: guard('clients:read', <ClientsPage />) },
       { path: 'clients/:id', element: guard('clients:read', <ClientDetailPage />) },
-      { path: 'analytics', element: guard('dashboard:read', <AnalyticsPage />) },
+      // Analytics merged into Management: old links land there.
+      { path: 'analytics', element: <Navigate to="/management" replace /> },
+      { path: 'management', element: guard('dashboard:read', <ManagementPage />) },
       { path: 'cutstock', element: guard('cutstock:read', <CutStockPage />) },
       { path: 'documents', element: guard('documents:read', <DocumentsPage />) },
       { path: 'pdf-tools', element: guard('documents:read', <PdfToolsPage />) },
@@ -528,7 +530,7 @@ export const router = createBrowserRouter([
         ],
       },
       // Credit Note and Record Summary are Operations tools: accountants use the Accounting
-      // tabs Chea Payments and Expense to Clients for the same records.
+      // tabs Broker Payments and Expense to Clients for the same records.
       {
         path: 'credit-noted',
         element: (

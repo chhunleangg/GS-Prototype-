@@ -621,7 +621,7 @@ export async function syncDebitNoteNumber(tx: Tx, recordId: string, req: Request
 }
 
 /**
- * Numbers every shipment that is approved (its record summary or its Chea payment is Checked)
+ * Numbers every shipment that is approved (its record summary or its broker payment is Checked)
  * but not invoiced yet, in clearance-date order, so released numbers go to the earliest one
  * waiting. Then every run is put back in ledger-date order, closing any gap a released number
  * left even when no shipment was waiting.

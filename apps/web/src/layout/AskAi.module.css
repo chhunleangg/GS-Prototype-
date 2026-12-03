@@ -127,7 +127,7 @@
   z-index: 5;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 20px;
   border: 2px dashed var(--accent-primary);
   border-radius: 8px;
   background: color-mix(in srgb, var(--bg-surface) 88%, transparent);

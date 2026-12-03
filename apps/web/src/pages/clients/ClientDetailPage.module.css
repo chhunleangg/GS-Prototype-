@@ -1,135 +1,68 @@
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-  gap: 18px;
-  align-items: start;
-}
-@media (max-width: 1100px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-}
-/* Left (2/3): details. Right (1/3): remarks. Below, full width: suppliers, consignees. */
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-.parties {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin-top: 18px;
-}
-/* Header: back · name + status / code · country · since, then links and actions on the right. */
+/* Client page: header with the client's tile and badges; information sections on the
+   left (2/3); quick stats, recent shipments, files and dates on the right (1/3). */
 .head {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 16px;
+  margin-bottom: 14px;
 }
-.titleRow {
+.headLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.identity {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 14px;
   min-width: 0;
+}
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  color: var(--accent-primary);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
 }
 .title {
   margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.6px;
-  line-height: 1.2;
   color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
 }
-.sub {
-  font-size: 13px;
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.badge {
+  padding: 2px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
   color: var(--text-secondary);
-  margin-top: 3px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
 }
-.divider {
-  width: 1px;
-  height: 22px;
-  margin: 0 4px;
-  background: var(--border-subtle);
-}
-/* ⋯ menu: Delete client in red. */
-.menuDanger,
-.menuDanger small {
-  color: var(--status-exception-fg) !important;
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 18px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-@media (max-width: 760px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-/* One segment of the strip, divided from the next by a line. */
-.stat {
-  padding: 10px 18px;
-  border-left: 1px solid var(--border-subtle);
-  color: inherit;
-  text-decoration: none;
-}
-.stat:first-child {
-  border-left: 0;
-}
-.statLink {
-  transition: background 0.15s;
-}
-.statLink:hover {
-  background: var(--bg-subtle);
-}
-.statLink:hover .statLabel {
-  color: var(--accent-primary);
-}
-.statLink:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: -2px;
-}
-.statLabel {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-tertiary);
-}
-/* Imports / Exports: a chevron that nudges right on hover. */
-.statArrow {
-  transition: transform 0.15s;
-}
-.statLink:hover .statArrow {
-  transform: translateX(2px);
-}
-.statValue {
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.4px;
-  color: var(--text-primary);
-  margin-top: 2px;
-  font-variant-numeric: tabular-nums;
-}
-/* Header links: Shipping Plans, CDC master list (button height, beside Edit client). */
 .quickLink {
   display: inline-flex;
   align-items: center;
@@ -139,134 +72,243 @@
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: var(--bg-surface);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-secondary);
   text-decoration: none;
-  transition:
-    border-color 0.15s,
-    color 0.15s;
 }
-a.quickLink:hover {
+.quickLink:hover {
   border-color: var(--accent-primary);
   color: var(--accent-primary);
 }
-.quickLinkOff {
-  color: var(--text-tertiary);
-  border-style: dashed;
-}
-.quickCount {
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--bg-subtle);
-  font-size: 11px;
-}
-/* Details card: Company | Contact & billing, then Address full width. */
-.groups {
+
+.layout {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 28px;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: 14px;
+  align-items: start;
 }
-@media (max-width: 760px) {
-  .groups {
+@media (max-width: 1100px) {
+  .layout {
     grid-template-columns: 1fr;
   }
 }
-.group {
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   min-width: 0;
 }
-.groupWide {
-  grid-column: 1 / -1;
-  padding-top: 18px;
-  border-top: 1px solid var(--border-subtle);
+
+/* A section */
+.panel {
+  padding: 16px 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl, 14px);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
 }
-.groupTitle {
-  margin: 0 0 10px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
 }
-.facts {
+.panelHead h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+.panelIcon {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 9px 14px;
-  margin: 0;
-  font-size: 13px;
-}
-.facts dt {
-  color: var(--text-tertiary);
-  font-weight: 600;
-}
-.facts dd {
-  margin: 0;
+  place-items: center;
   color: var(--text-primary);
-  font-weight: 600;
+}
+.panelAside {
+  margin-left: auto;
+  font-size: 12.5px;
+}
+
+/* Label-above-value fields, two per row */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+@media (max-width: 640px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fieldWide {
+  grid-column: 1 / -1;
+}
+.fieldLabel {
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+}
+.fieldValue {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
   overflow-wrap: anywhere;
-}
-.mono {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.2px;
-}
-.unit {
-  color: var(--text-tertiary);
-}
-.link {
-  color: var(--text-primary);
-  text-decoration: none;
-}
-.link:hover {
-  color: var(--accent-primary);
-  text-decoration: underline;
 }
 .empty {
   color: var(--text-tertiary);
-  font-weight: 600;
+  font-style: italic;
+  font-weight: 400;
 }
-/* English and Khmer address, side by side. */
-.addresses {
+.mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+.unit {
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.link {
+  color: var(--accent-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Contact: icon + field, three across */
+.contacts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
 }
-@media (max-width: 900px) {
-  .addresses {
-    grid-template-columns: 1fr;
-  }
+.contact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
 }
-.addressBox {
-  padding: 10px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  background: var(--bg-surface-elevated);
+.contactIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
 }
-.addressLang {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 11px;
-  font-weight: 600;
+
+/* Quick stats: label left, number right */
+.statList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.statList li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.statRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 2px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+.statRow b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+a.statRow:hover b {
+  color: var(--accent-primary);
+}
+.statArrow {
   color: var(--text-tertiary);
 }
-.addressBox p {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--text-primary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.list {
+
+/* Recent shipments: avatar, reference + invoice, status */
+.recent {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.muted {
+.recentRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.recentRow:hover {
+  background: var(--bg-subtle);
+}
+.recentAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--status-progress-bg);
+  color: var(--status-progress-fg);
+  font-size: 11px;
+  font-weight: 800;
+}
+.recentAvatar[data-dir='EXPORT'] {
+  background: var(--status-completed-bg);
+  color: var(--status-completed-fg);
+}
+.recentMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.recentMain b {
+  color: var(--text-primary);
+  font-size: 13.5px;
+}
+.recentMain small {
+  overflow: hidden;
   color: var(--text-tertiary);
   font-size: 12px;
-  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.none {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+/* ⋯ menu (ClientMoreMenu) */
+.menuDanger,
+.menuDanger small {
+  color: var(--status-exception-fg) !important;
 }

@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import multer from 'multer';
+import { utf8Filter } from '../../lib/http';
 import {
   changePasswordSchema,
   loginInputSchema,
@@ -7,7 +8,7 @@ import {
   type AuthResponse,
 } from '@gs/shared';
 import { changeOwnPassword } from '../staff/service';
-import { env } from '../../config/env';
+import { env, gsmAuth } from '../../config/env';
 import { parse } from '../../lib/validate';
 import { badRequest, notFound } from '../../lib/errors';
 import { fileExists, putFile, readFile } from '../../lib/storage';
@@ -15,6 +16,7 @@ import { contentMatchesExtension } from '../documents/router';
 import { requireAuth } from '../../middleware/auth';
 import { loginLimiter } from '../../middleware/rateLimit';
 import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './tokens';
+import { gsmOwned } from './gsmGuard';
 import * as auth from './service';
 
 function setRefreshCookie(res: Response, token: string, expires: Date): void {
@@ -37,6 +39,14 @@ function clearRefreshCookie(res: Response): void {
 }
 
 export const authRouter = Router();
+
+/** For the sign-in page: who checks passwords, and where to change or reset one. */
+authRouter.get('/config', (_req, res) => {
+  res.json({
+    provider: gsmAuth ? 'gsm' : 'local',
+    accountUrl: gsmAuth ? (env.GSM_WEB_URL ?? null) : null,
+  });
+});
 
 authRouter.post('/login', loginLimiter, async (req, res) => {
   const input = parse(loginInputSchema, req.body);
@@ -69,7 +79,7 @@ authRouter.get('/me', requireAuth, async (req, res) => {
 });
 
 /** Change my own password; my other sessions are signed out. */
-authRouter.post('/change-password', requireAuth, async (req, res) => {
+authRouter.post('/change-password', requireAuth, gsmOwned, async (req, res) => {
   const v = parse(changePasswordSchema, req.body);
   await changeOwnPassword(
     v.currentPassword,
@@ -97,10 +107,11 @@ const AVATAR_TYPES: Record<string, string> = {
 const avatarUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, cb) =>
+  fileFilter: utf8Filter((_req, file, cb) =>
     /\.(png|jpe?g|webp)$/i.test(file.originalname)
       ? cb(null, true)
       : cb(badRequest('Use a PNG, JPG or WEBP picture')),
+  ),
 }).single('file');
 
 /** Upload my profile picture (PNG / JPG / WEBP, up to 2 MB). */

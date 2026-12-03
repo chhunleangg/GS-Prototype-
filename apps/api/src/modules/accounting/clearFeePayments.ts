@@ -19,7 +19,7 @@ import { clientCondition } from '../../lib/clientScope';
 import { LEDGER_DATE } from './ledgerDate';
 
 /**
- * The Chea payment status follows the payments: a month's ledger entries are all Paid once
+ * The broker payment status follows the payments: a month's ledger entries are all Paid once
  * its payments, plus anything overpaid in earlier months, cover its clear fee total (all
  * clients). Months before this one keep the status imported from the monthly workbooks,
  * which predate payment tracking.
@@ -48,13 +48,40 @@ const CHEA_MONTHS = sql`
     SELECT m.n, m.month, m.fee, m.paid, greatest(r.carried + r.paid - r.fee, 0)
     FROM r JOIN m ON m.n = r.n + 1
   )
-  SELECT month, carried, paid + carried >= fee AS settled FROM r`;
+  SELECT month, fee, paid, carried, paid + carried >= fee AS settled FROM r`;
+
+/**
+ * The tracked months of a year: shipments with a clear fee, the fee, paid, credit carried in
+ * from earlier overpayments and what is still to pay (every client).
+ */
+export async function brokerMonths(year: number) {
+  return queryRows<{
+    month: string;
+    shipments: number;
+    fee: string;
+    paid: string;
+    carried: string;
+    balance: string;
+    settled: boolean;
+  }>(
+    db,
+    sql`
+    SELECT to_char(cm.month, 'YYYY-MM') AS month,
+           (SELECT count(*) FROM accounting_records a WHERE coalesce(a.clear_fee, 0) > 0
+              AND date_trunc('month', ${LEDGER_DATE})::date = cm.month)::int AS shipments,
+           cm.fee::text AS fee, cm.paid::text AS paid, cm.carried::text AS carried,
+           greatest(cm.fee - cm.paid - cm.carried, 0)::text AS balance, cm.settled
+    FROM (${CHEA_MONTHS}) cm
+    WHERE extract(year FROM cm.month) = ${year}
+    ORDER BY cm.month DESC`,
+  );
+}
 
 /** Joins each ledger row (alias a) to its month's settlement (alias cm). */
 export const CHEA_JOIN = sql`LEFT JOIN (${CHEA_MONTHS}) cm ON cm.month = date_trunc('month', ${LEDGER_DATE})::date`;
 
 /**
- * A ledger row's Chea payment status; needs CHEA_JOIN. A row with no clear fee owes Chea
+ * A ledger row's broker payment status; needs CHEA_JOIN. A row with no clear fee owes broker
  * nothing: NA (not counted, not in the Unpaid filter). A month whose payments plus carried
  * credit cover its clear fee is Paid; before CHEA_TRACKED_FROM an uncovered month keeps its
  * imported status, so recorded payments can settle an old month but never unpay it.
@@ -65,7 +92,7 @@ export const CHEA_STATUS = sql`(CASE WHEN coalesce(a.clear_fee, 0) = 0 THEN 'NA'
   ELSE 'UNPAID' END)`;
 
 /**
- * A ledger month's clear fee total, the payments made to Chea against it, credit carried in
+ * A ledger month's clear fee total, the payments made to the broker against it, credit carried in
  * from earlier overpayments and the balance.
  */
 export async function clearFeeMonth(

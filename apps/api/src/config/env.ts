@@ -75,6 +75,17 @@ const envSchema = z.object({
   METAL_PRICE_API_URL: z.string().url().default('https://api.gold-api.com/price'),
   /** Team chat messages (and their files) older than this many days are deleted; 0 keeps them. */
   CHAT_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).default(7),
+  /**
+   * GSManagement API (e.g. http://localhost:5000). When set, sign-in, passwords and
+   * permissions come from GSManagement and local passwords are never checked.
+   */
+  GSM_API_URL: z.preprocess((v) => v || undefined, z.string().url().optional()),
+  /** Encrypts the GSManagement refresh tokens kept with each session (32+ random characters). */
+  GSM_TOKEN_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
+  /** GSManagement web app, for "Forgot password" and "Change password" links. */
+  GSM_WEB_URL: z.preprocess((v) => v || undefined, z.string().url().optional()),
+  /** How long to wait for GSManagement before failing a sign-in. */
+  GSM_TIMEOUT_MS: z.coerce.number().int().min(1000).default(10_000),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -92,6 +103,11 @@ function loadEnv(): Env {
     process.exit(1);
   }
   const e = parsed.data;
+  if (e.GSM_API_URL && !e.GSM_TOKEN_KEY) {
+    // eslint-disable-next-line no-console
+    console.error('GSM_TOKEN_KEY (32+ random characters) is required when GSM_API_URL is set.');
+    process.exit(1);
+  }
   // Refuse to run production with the example secret or a weak one.
   if (e.NODE_ENV === 'production') {
     const problems: string[] = [];
@@ -116,3 +132,5 @@ function loadEnv(): Env {
 export const env = loadEnv();
 export const isProd = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';
+/** Sign-in goes through GSManagement (see modules/auth/gsm.ts). */
+export const gsmAuth = !!env.GSM_API_URL;

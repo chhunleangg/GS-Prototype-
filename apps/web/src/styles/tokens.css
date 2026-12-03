@@ -1,6 +1,6 @@
 /* Shared palette: the light theme is applied by default; :root supplies dark-mode fallbacks. */
 :root {
-  --sidebar-w: 220px;
+  --sidebar-w: 256px;
   --topbar-h: 52px;
 
   /* Cyan / Blue Primary Accents */

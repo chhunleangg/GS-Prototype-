@@ -2,7 +2,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px 18px;
+  gap: 16px 14px;
   align-items: end;
 }
 .span2 {

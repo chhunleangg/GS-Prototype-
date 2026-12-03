@@ -20,6 +20,7 @@ import { FleetDocs } from './FleetDocs';
 import { PaymentModal } from './PaymentsTab';
 import { addDays, expiryText, expiryTone, today } from './fleetUi';
 import d from './Drivers.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 export function DriversTab({
   drivers,
@@ -205,9 +206,9 @@ function DriverModal({
   const remove = async () => {
     if (
       !driver ||
-      !window.confirm(
+      !(await confirmDialog(
         `Remove ${driver.fullName}? Upcoming containers lose this driver; past trips and payments are kept.`,
-      )
+      ))
     )
       return;
     await del.mutateAsync(driver.id);
@@ -239,7 +240,7 @@ function DriverModal({
       sub={
         driver
           ? `${driver.phone ?? 'No phone'} · ${driver.trips} trips · owed ${fmtMoney(driver.balance)}`
-          : 'Add the driver, then their documents.'
+          : undefined
       }
       onClose={onClose}
       width={820}

@@ -57,7 +57,7 @@
   color: var(--text-primary);
 }
 .list th {
-  padding: 9px 8px;
+  padding: 8px 8px;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
   font-size: 12px;

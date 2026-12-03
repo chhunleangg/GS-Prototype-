@@ -59,29 +59,30 @@ describe('Sidebar', () => {
   it('shows every section to an Admin, in prototype order', () => {
     renderAs('ADMIN');
     expect(links()).toEqual([
-      'Overview',
+      'Dashboard',
+      'Performance Analytics',
       'Import Plans',
       'Export Plans',
-      'Seal Plans',
       'CO Plans',
       'Breakdown',
-      'Clients',
-      'Analytics',
+      'Client Management',
       'CDC Master List',
-      'Documents',
+      'Document Management',
       'PDF Tools',
-      'Follow Up',
-      'Monthly',
-      'Invoice to Clients',
-      'Chea Payments',
-      'Expense to Clients',
+      'Follow-up Tracking',
+      'Seal Plans',
+      'Credit Notes',
+      'Driver Management',
+      'Monthly Ledger',
+      'Client Invoices',
+      'Broker Payments',
+      'Client Expenses',
       'Payroll',
-      'MIH',
+      'MIH Report',
       'Import & Export',
-      'Credit Note',
       'Record Summary',
-      'Quotations',
-      'Operations',
+      'Quotation Management',
+      'Declaration Register',
       'Team members',
       'Roles & permissions',
       'My profile',
@@ -89,19 +90,20 @@ describe('Sidebar', () => {
       'Rates',
       'Tax management',
       'Public holidays',
+      'Shipment milestones',
       'Ports',
       'Forwarders',
       'Consignees',
       'Dropdown lists',
     ]);
     expect(screen.getByRole('button', { name: 'Staff Management' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'System Settings' })).toBeInTheDocument();
   });
 
   it('hides finance from Operators and admin pages from Viewers', () => {
     renderAs('OPERATOR');
-    expect(screen.queryByRole('button', { name: 'Accounting' })).not.toBeInTheDocument();
-    expect(links()).not.toContain('Monthly');
+    expect(screen.queryByRole('button', { name: 'Financial Management' })).not.toBeInTheDocument();
+    expect(links()).not.toContain('Monthly Ledger');
     expect(links()).not.toContain('Payroll');
     expect(links()).toContain('Import Plans');
   });
@@ -120,8 +122,8 @@ describe('Sidebar', () => {
 
   it('leaves the Operations tools Credit Note and Record Summary out for Accountants', () => {
     renderAs('ACCOUNTANT');
-    expect(links()).toContain('Chea Payments');
-    expect(links()).not.toContain('Credit Note');
+    expect(links()).toContain('Broker Payments');
+    expect(links()).not.toContain('Credit Notes');
     expect(links()).not.toContain('Record Summary');
   });
 
@@ -131,21 +133,31 @@ describe('Sidebar', () => {
       'Import Plans',
       'Export Plans',
       'Seal Plans',
-      'Drivers',
-      'Credit Note',
-      'Operations',
+      'Credit Notes',
+      'Driver Management',
+      'Declaration Register',
     ]);
+  });
+
+  it('groups Seal Plans, Credit Notes and Drivers under Brokerage Management, open on its pages', () => {
+    renderAs('ADMIN', '/drivers');
+    expect(screen.getByRole('button', { name: 'Brokerage Management' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: 'Driver Management' })).toHaveClass('active');
+    expect(screen.queryByText('Brokerage', { exact: true })).not.toBeInTheDocument();
   });
 
   it('hides staff management from Viewers', () => {
     renderAs('VIEWER');
     expect(links()).not.toContain('Staff Management');
-    expect(screen.queryByText('Admin')).toBeInTheDocument(); // Settings still readable
+    expect(screen.queryByText('System')).toBeInTheDocument(); // Settings still readable
   });
 
   it('marks the current route active', () => {
     renderAs('MANAGER', '/plans/export');
-    expect(screen.getByRole('button', { name: 'Shipping Plans' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Shipment Management' })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
@@ -155,11 +167,11 @@ describe('Sidebar', () => {
 
   it('makes Accounting a dropdown, open while inside it', async () => {
     renderAs('ACCOUNTANT', '/accounting/tax-invoices');
-    const toggle = screen.getByRole('button', { name: 'Accounting' });
+    const toggle = screen.getByRole('button', { name: 'Financial Management' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Invoice to Clients' })).toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Client Invoices' })).toHaveClass('active');
     toggle.click();
-    expect(await screen.findByRole('button', { name: 'Accounting' })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: 'Financial Management' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );

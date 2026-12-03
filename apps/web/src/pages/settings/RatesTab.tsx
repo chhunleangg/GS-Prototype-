@@ -22,6 +22,7 @@ import { RateImportModal, RateRow } from './ExchangeRates';
 import st from '../SettingsPage.module.css';
 import r from './ExchangeRates.module.css';
 import m from './RatesTab.module.css';
+import { confirmDialog, promptDialog } from '../../components/Dialog';
 
 /*
  * Settings → Rates: three summary boxes (exchange rate, fuel, metals) with their current
@@ -277,8 +278,8 @@ export function RatesTab({ manage }: { manage: boolean }) {
                 <button
                   type="button"
                   className="filter-btn"
-                  onClick={() => {
-                    const v = window.prompt(
+                  onClick={async () => {
+                    const v = await promptDialog(
                       'Base rate (1 USD = ? KHR)',
                       String(s.baseExchangeRate),
                     );
@@ -421,14 +422,11 @@ export function RatesTab({ manage }: { manage: boolean }) {
   );
 }
 
-function PanelHead({ title, sub }: { title: string; sub: ReactNode }) {
+function PanelHead({ title }: { title: string }) {
   return (
     <div className="card-header-row">
       <div>
         <h3>{title}</h3>
-        <div className="create-header-desc" style={{ marginTop: 4 }}>
-          {sub}
-        </div>
       </div>
     </div>
   );
@@ -451,10 +449,7 @@ function ExchangePanel({ manage }: { manage: boolean }) {
   );
   return (
     <>
-      <PanelHead
-        title="USD → KHR exchange rates"
-        sub={`New ledger rows use the rate in force on their invoice date. Before the first rate, the base rate (${fmtNum(s.baseExchangeRate)}) is used.`}
-      />
+      <PanelHead title="USD → KHR exchange rates" />
       <ErrorBanner error={add.error} />
       {manage && (
         <div className={ui.toolbar} style={{ marginBottom: 14 }}>
@@ -527,10 +522,7 @@ function FuelPanel({ data, manage }: { data: MarketPrices; manage: boolean }) {
   );
   return (
     <>
-      <PanelHead
-        title="Fuel price history"
-        sub="Retail price ceilings set by the Ministry of Commerce, in riel per litre. Add a period by hand when a notice is out before MEF publishes it."
-      />
+      <PanelHead title="Fuel price history" />
       <ErrorBanner error={add.error} />
       {manage && (
         <div className={ui.toolbar} style={{ marginBottom: 14 }}>
@@ -660,8 +652,8 @@ function FuelRow({
               title="Delete"
               aria-label={`Delete fuel price for ${period(row)}`}
               disabled={del.isPending}
-              onClick={() =>
-                window.confirm(`Delete the fuel price for ${period(row)}?`) &&
+              onClick={async () =>
+                (await confirmDialog(`Delete the fuel price for ${period(row)}?`)) &&
                 void del.mutateAsync(undefined).then(() => toast('Fuel price deleted.'))
               }
             >
@@ -679,10 +671,7 @@ function FuelRow({
 function MetalsPanel({ data, usdToKhr }: { data: MarketPrices; usdToKhr: number | null }) {
   return (
     <>
-      <PanelHead
-        title="Gold, silver & platinum"
-        sub={`International spot prices, not shop prices. Cambodian weights: 1 chi = ${GRAMS_PER_CHI} g, 1 damlung = ${GRAMS_PER_DAMLUNG} g.${usdToKhr ? ` Riel at ${fmtNum(usdToKhr)} ៛ per USD.` : ''}`}
-      />
+      <PanelHead title="Gold, silver & platinum" />
       <div className={m.metalTiles}>
         {data.metals.map((q) => (
           <MetalTile key={q.symbol} quote={q} usdToKhr={usdToKhr} />

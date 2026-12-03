@@ -6,7 +6,7 @@
   background: rgba(7, 13, 18, 0.6);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 20px;
 }
 .viewer {
   position: relative;
@@ -76,7 +76,7 @@
 /* Download sits beside the 40px close button. */
 .head :global(.new-shipment-btn) {
   height: 40px;
-  padding: 0 18px;
+  padding: 0 14px;
   font-size: 13px;
 }
 .close:hover {
@@ -93,7 +93,7 @@
   flex: 1;
   overflow: auto;
   background: var(--bg-canvas);
-  padding: 24px 24px 80px;
+  padding: 20px 20px 80px;
 }
 .pdfPages {
   display: flex;
@@ -116,7 +116,7 @@
 .textSheet {
   max-width: 900px;
   margin: 0 auto;
-  padding: 24px 28px;
+  padding: 20px 22px;
   color: #111827;
   overflow-x: auto;
 }

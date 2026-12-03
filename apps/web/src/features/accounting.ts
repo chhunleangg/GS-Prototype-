@@ -11,6 +11,7 @@ import type {
   CreditNoteReviewStatus,
   CreditNoteDeclaration,
   DeclarationOption,
+  BrokerExpenseSummary,
   EligibleRecord,
   LedgerEntryInput,
   LedgerRow,
@@ -98,6 +99,39 @@ export function useEligible(type: 'tax-invoices' | 'disbursements' | 'debit-note
   });
 }
 
+/**
+ * A shipment chosen for a tax invoice, DIS or debit note that isn't in the Monthly Ledger yet:
+ * makes its ledger entry and returns it.
+ */
+export function usePrepareEligible(type: 'tax-invoices' | 'disbursements' | 'debit-notes') {
+  const invalidate = useInvalidateAccounting();
+  return useMutation({
+    mutationFn: (declarationId: string) =>
+      api<{ recordId: string }>(`/accounting/eligible/${type}/prepare`, {
+        method: 'POST',
+        json: { declarationId },
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+/** One shipment's Tax Invoice, Disbursement and Debit Note drafts, made together. */
+export function useCreateInvoiceSet() {
+  const invalidate = useInvalidateAccounting();
+  return useMutation({
+    mutationFn: (body: { recordId?: string; declarationId?: string }) =>
+      api<{
+        created: {
+          type: 'tax-invoices' | 'disbursements' | 'debit-notes';
+          id: string;
+          number: string | null;
+        }[];
+        skipped: { type: 'tax-invoices' | 'disbursements' | 'debit-notes'; reason: string }[];
+      }>('/accounting/billing/set', { method: 'POST', json: body }),
+    onSuccess: invalidate,
+  });
+}
+
 /** Shipping-plan declarations a record summary can start from, in the ledger or not yet. */
 export function useRecordSummaryShipments() {
   return useQuery({
@@ -139,7 +173,7 @@ export function useDeleteInvoice() {
   });
 }
 
-/** A ledger month's clear fee against the payments made to Chea (in one or more parts). */
+/** A ledger month's clear fee against the payments made to the broker (in one or more parts). */
 export function useClearFeePayments(month: string, enabled = true) {
   return useQuery({
     queryKey: [...KEY, 'clear-fee-payments', month],
@@ -159,7 +193,7 @@ export function useSaveClearFeePayment(month: string) {
             method: 'POST',
             json: { ...body, month },
           }),
-    // Payments settle months, so ledger rows' Chea status and later months' carry change too.
+    // Payments settle months, so ledger rows' broker payment status and later months' carry change too.
     onSuccess: invalidate,
   });
 }
@@ -296,6 +330,15 @@ export function useCreditNoteReview(q: Query) {
 }
 
 /** Sidebar → Credit Note: every credit note (drafts too) with shipment details. */
+/** Credit Note page headline: the broker's expenses, approved, paid and still to pay. */
+export function useBrokerExpenseSummary(q: Query) {
+  return useQuery({
+    queryKey: [...KEY, 'cn-summary', q],
+    queryFn: () => api<BrokerExpenseSummary>('/accounting/credit-notes/summary', { query: q }),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useCreditNoteList(q: Query) {
   return useQuery({
     queryKey: [...KEY, 'cn-list', q],

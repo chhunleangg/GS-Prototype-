@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { utf8Filter } from '../../lib/http';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { documentListQuerySchema, documentMetaSchema, type DocumentRow } from '@gs/shared';
@@ -68,10 +69,11 @@ export const MAX_SHIPMENT_UPLOAD_BYTES = 10 * 1024 * 1024;
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
-  fileFilter: (_req, file, cb) =>
+  fileFilter: utf8Filter((_req, file, cb) =>
     ALLOWED.test(file.originalname)
       ? cb(null, true)
       : cb(badRequest('Allowed files: PDF, images (PNG/JPG/WEBP), Excel, CSV, Word or text')),
+  ),
 }).single('file');
 
 /**

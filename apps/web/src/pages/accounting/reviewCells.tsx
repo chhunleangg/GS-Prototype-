@@ -2,7 +2,7 @@ import { fmtDateFull } from '../../lib/format';
 import s from './CreditNotesReview.module.css';
 
 /**
- * Chea Payments and Expense to Clients rows, compacted: a main value with its detail under it,
+ * Broker Payments and Expense to Clients rows, compacted: a main value with its detail under it,
  * so the table reads in six or seven columns instead of ten or eleven.
  */
 export function ClientCell({

@@ -12,9 +12,8 @@ export function PlansMoreMenu({
   onImport,
   onTemplate,
   onStatusRules,
-  exportHint = 'Shipments matching the current filters · .xlsx',
-  importHint = 'Shipping plan workbook · .xlsx',
-  templateHint = 'The blank workbook Upload Excel accepts · .xlsx',
+  exportLabel = 'Download list to Excel',
+  importLabel = 'Upload from Excel',
 }: {
   exporting: boolean;
   onExport: () => void;
@@ -22,11 +21,11 @@ export function PlansMoreMenu({
   onImport?: (() => void) | undefined;
   /** The blank upload template; omitted when the user can't import or there is none. */
   onTemplate?: (() => void) | undefined;
-  templateHint?: string;
   /** Each client's "Completed when…" rule; omitted where it doesn't apply. */
   onStatusRules?: (() => void) | undefined;
-  exportHint?: string;
-  importHint?: string;
+  /** Menu titles; short and plain, no descriptions underneath. */
+  exportLabel?: string;
+  importLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -47,8 +46,8 @@ export function PlansMoreMenu({
   }, [open]);
 
   const label = onStatusRules
-    ? 'Download / Upload Excel, Status rules'
-    : 'Download or Upload Excel';
+    ? 'Download, upload and completion rules'
+    : 'Download or upload Excel';
   const pick = (fn: () => void) => () => {
     setOpen(false);
     fn();
@@ -71,36 +70,24 @@ export function PlansMoreMenu({
         <div className={m.menu} role="menu">
           <button type="button" role="menuitem" className={m.item} onClick={pick(onExport)}>
             {icons.download({ width: 16, height: 16 })}
-            <span>
-              <b>Download Excel</b>
-              <small>{exportHint}</small>
-            </span>
+            <b>{exportLabel}</b>
           </button>
           {onImport && (
             <button type="button" role="menuitem" className={m.item} onClick={pick(onImport)}>
               {icons.upload({ width: 16, height: 16 })}
-              <span>
-                <b>Upload Excel</b>
-                <small>{importHint}</small>
-              </span>
+              <b>{importLabel}</b>
             </button>
           )}
           {onTemplate && (
             <button type="button" role="menuitem" className={m.item} onClick={pick(onTemplate)}>
               {icons.documents({ width: 16, height: 16 })}
-              <span>
-                <b>Download template</b>
-                <small>{templateHint}</small>
-              </span>
+              <b>Download blank upload form</b>
             </button>
           )}
           {onStatusRules && (
             <button type="button" role="menuitem" className={m.item} onClick={pick(onStatusRules)}>
               {icons.settings({ width: 16, height: 16 })}
-              <span>
-                <b>Status rules</b>
-                <small>When each client's shipments are Completed</small>
-              </span>
+              <b>Completion rules per client</b>
             </button>
           )}
         </div>

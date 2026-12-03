@@ -2,14 +2,14 @@
 .columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  padding: 6px 0 24px;
+  gap: 26px;
+  padding: 6px 0 20px;
 }
 /* The third column holds two sections (contact, CDC licence) one under the other. */
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
   min-width: 0;
 }
 .section {
@@ -21,7 +21,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
 }
 /* The section's description sits in the "?" at the right of its title. */
@@ -108,7 +108,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding-top: 18px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-subtle);
 }
 

@@ -166,89 +166,110 @@ quotationsRouter.post('/import', write, excelUpload, async (req, res) => {
     });
   }
 
-  const created = await db.transaction(async (tx) => {
-    const result: {
-      id: string;
-      quoteNo: string;
-      templateKey: string;
-      quoteDate: string;
-      sourceSheet: string;
-    }[] = [];
-    for (const quote of workbook.quotations) {
-      await assertTemplate(tx, quote.templateKey);
-      const [existing] = await tx
-        .select({ id: quotations.id })
-        .from(quotations)
-        .where(
-          and(
-            eq(quotations.clientId, clientId),
-            eq(quotations.templateKey, quote.templateKey),
-            eq(quotations.quoteDate, quote.quoteDate),
-            isNull(quotations.deletedAt),
-          ),
-        )
-        .limit(1);
-      if (existing)
-        throw conflict(
-          `A ${quote.templateKey} quotation for this client and date already exists. Edit or revise the existing quote instead.`,
-        );
-
-      const input = parse(quotationInputSchema, {
-        templateKey: quote.templateKey,
-        clientId,
-        toName: quote.toName ?? client.legalName ?? client.name,
-        attn: quote.attn,
-        quoteDate: quote.quoteDate,
-        paymentTermDays: quote.paymentTermDays,
-        latePenaltyPctPerDay: null,
-        validFrom: null,
-        // The notes become the extra-charges list (English only).
-        notes: null,
-        lines: quote.lines,
-        charges: parseChargeLines(quote.notes),
-      });
-      const year = input.quoteDate.slice(0, 4);
-      const quoteNo = `Q${year.slice(2)}-${String(await nextNumber(tx, `QUOTATION:${year}`)).padStart(3, '0')}`;
-      const [row] = await tx
-        .insert(quotations)
-        .values({
-          ...header(input),
-          quoteNo,
-          version: 1,
-          status: 'ACCEPTED',
-          createdById: req.auth!.userId,
-        })
-        .returning();
-      await writeLines(tx, row!.id, input);
-      await logStatus(tx, row!.id, 'ACCEPTED', req, `Imported from ${file.originalname}`);
-      await audit(
-        tx,
-        {
-          action: 'CREATE',
-          entity: 'quotation',
-          entityId: row!.id,
-          after: {
-            ...row,
-            lines: input.lines,
-            importedFrom: file.originalname,
-            sourceSheet: quote.sourceSheet,
-          },
-        },
-        req,
-      );
-      result.push({
-        id: row!.id,
-        quoteNo: row!.quoteNo,
-        templateKey: quote.templateKey,
-        quoteDate: quote.quoteDate,
-        sourceSheet: quote.sourceSheet,
-      });
-    }
-    return result;
-  });
+  const created = await db.transaction((tx) =>
+    saveImportedQuotations(tx, workbook, clientId, client, file.originalname, req),
+  );
 
   res.status(201).json({ created: created.length, quotations: created });
 });
+
+/**
+ * Saves a parsed quotation workbook as the client's accepted quotations (one per sheet / port):
+ * what Import Excel does, also used by the command-line import (db/importQuotationFile.ts).
+ */
+export async function saveImportedQuotations(
+  tx: Tx,
+  workbook: Awaited<ReturnType<typeof parseQuotationWorkbook>>,
+  clientId: string,
+  client: { name: string; legalName: string | null },
+  fileName: string,
+  req?: Request,
+  opts: { toName?: string; attn?: string | null } = {},
+) {
+  const result: {
+    id: string;
+    quoteNo: string;
+    templateKey: string;
+    quoteDate: string;
+    sourceSheet: string;
+  }[] = [];
+  for (const quote of workbook.quotations) {
+    await assertTemplate(tx, quote.templateKey);
+    const [existing] = await tx
+      .select({ id: quotations.id })
+      .from(quotations)
+      .where(
+        and(
+          eq(quotations.clientId, clientId),
+          eq(quotations.templateKey, quote.templateKey),
+          eq(quotations.quoteDate, quote.quoteDate),
+          isNull(quotations.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (existing)
+      throw conflict(
+        `A ${quote.templateKey} quotation for this client and date already exists. Edit or revise the existing quote instead.`,
+      );
+
+    const input = parse(quotationInputSchema, {
+      templateKey: quote.templateKey,
+      clientId,
+      toName: opts.toName ?? quote.toName ?? client.legalName ?? client.name,
+      attn: opts.attn !== undefined ? opts.attn : quote.attn,
+      quoteDate: quote.quoteDate,
+      paymentTermDays: quote.paymentTermDays,
+      latePenaltyPctPerDay: null,
+      validFrom: null,
+      // The notes become the extra-charges list (English only).
+      notes: null,
+      lines: quote.lines,
+      charges: parseChargeLines(quote.notes),
+    });
+    const year = input.quoteDate.slice(0, 4);
+    const quoteNo = `Q${year.slice(2)}-${String(await nextNumber(tx, `QUOTATION:${year}`)).padStart(3, '0')}`;
+    const [row] = await tx
+      .insert(quotations)
+      .values({
+        ...header(input),
+        quoteNo,
+        version: 1,
+        status: 'ACCEPTED',
+        createdById: req?.auth?.userId ?? null,
+      })
+      .returning();
+    await writeLines(tx, row!.id, input);
+    await tx.insert(quotationStatusHistory).values({
+      quotationId: row!.id,
+      status: 'ACCEPTED',
+      byId: req?.auth?.userId ?? null,
+      note: `Imported from ${fileName}`,
+    });
+    await audit(
+      tx,
+      {
+        action: 'CREATE',
+        entity: 'quotation',
+        entityId: row!.id,
+        after: {
+          ...row,
+          lines: input.lines,
+          importedFrom: fileName,
+          sourceSheet: quote.sourceSheet,
+        },
+      },
+      req,
+    );
+    result.push({
+      id: row!.id,
+      quoteNo: row!.quoteNo,
+      templateKey: quote.templateKey,
+      quoteDate: quote.quoteDate,
+      sourceSheet: quote.sourceSheet,
+    });
+  }
+  return result;
+}
 
 /** Costs and margins: only with quotations:cost (Sales Manager); others see client prices. */
 const canCost = (req: Request) => hasPermission(req.auth?.permissions ?? [], 'quotations:cost');

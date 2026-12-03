@@ -8,6 +8,8 @@ import {
   quoteSubject,
   rateSheetCells,
   ratesForClient,
+  ratesForFactory,
+  chargeLabel,
   rateWarnings,
   suggestTruck,
   valueFromCell,
@@ -160,5 +162,39 @@ describe('subject and checks', () => {
         { b: '40HQ', m: 'PerContainer', a: 30 },
       ]),
     ).toHaveLength(1);
+  });
+});
+
+describe('factory trucking', () => {
+  const sak = { chargeId: 'truck', factoryId: 'f-sak' };
+  const vfl = { chargeId: 'truck', factoryId: 'f-vfl' };
+  const handling = { chargeId: 'handling', factoryId: null };
+
+  it('names the factory on the line, before the client code', () => {
+    expect(chargeLabel({ name: 'TRUCKING FEE' }, 'SAK', 'SPORTLINE – Bati, Takeo')).toBe(
+      'TRUCKING FEE (SPORTLINE – Bati, Takeo)',
+    );
+    expect(chargeLabel({ name: 'TRUCKING FEE' }, 'SAK')).toBe('TRUCKING FEE (SAK)');
+  });
+
+  it('an estimate charges one trucking line: the factory trucked to', () => {
+    expect(ratesForFactory([sak, vfl, handling], 'f-vfl', ['f-sak'])).toEqual([vfl, handling]);
+  });
+
+  it("defaults to the client's own factory, then the first", () => {
+    expect(ratesForFactory([vfl, sak, handling], null, ['f-sak'])).toEqual([sak, handling]);
+    expect(ratesForFactory([vfl, sak, handling], null, [])).toEqual([vfl, handling]);
+  });
+});
+
+describe('imported "subject to" lines', () => {
+  it('keeps a rate finer than cents in the remark, not the amount', async () => {
+    const { parseChargeLine } = await import('./quotationText');
+    const c = parseChargeLine(
+      'Storage charge: US$ 0.044/Kgs/1-3Days from 4th days onward USD 0.088/KG/Day (MIN50KG)',
+    )!;
+    expect(c.amount).toBeNull();
+    expect(c.remark).toContain('0.044');
+    expect(parseChargeLine('* Red signal: US$ 45/shipment')!.amount).toBe('45');
   });
 });

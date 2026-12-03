@@ -11,6 +11,7 @@ import { uploadFile } from '../../lib/files';
 import { fmtDate, fmtNum } from '../../lib/format';
 import { queryKeys } from '../../lib/queryKeys';
 import r from './ExchangeRates.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const INVALIDATE = [['settings'], queryKeys.lookups];
 type Rate = SettingsBundle['exchangeRates'][number];
@@ -108,8 +109,8 @@ export function RateRow({ rate, manage }: { rate: Rate; manage: boolean }) {
               title="Delete"
               aria-label={`Delete rate of ${fmtDate(rate.effectiveDate)}`}
               disabled={del.isPending}
-              onClick={() =>
-                window.confirm(`Delete the rate of ${fmtDate(rate.effectiveDate)}?`) &&
+              onClick={async () =>
+                (await confirmDialog(`Delete the rate of ${fmtDate(rate.effectiveDate)}?`)) &&
                 void del.mutateAsync(undefined).then(() => toast('Rate deleted.'))
               }
             >
@@ -135,12 +136,7 @@ export function RateImportModal({ onClose }: { onClose: () => void }) {
   const changes = preview ? preview.created + preview.updated : 0;
 
   return (
-    <Modal
-      title="Import exchange rates"
-      sub="Upload the rate sheet (e.g. “Exchange Rate 2026.xlsx”). Every row with a date and a rate is read; titles and headers are skipped."
-      width={620}
-      onClose={onClose}
-    >
+    <Modal title="Import exchange rates" width={620} onClose={onClose}>
       <ErrorBanner error={run.error} />
       <FilePicker
         id="rate-file"

@@ -9,6 +9,7 @@ import { icons } from '../../layout/icons';
 import { fmtDate } from '../../lib/format';
 import { formResolver } from '../../lib/zodForm';
 import s from './RemarksCard.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 const URL_RE = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
 
@@ -176,19 +177,14 @@ function NoteModal({
     onClose();
   });
   const remove = async () => {
-    if (!note || !window.confirm(`Delete the note “${note.subject}”?`)) return;
+    if (!note || !(await confirmDialog(`Delete the note “${note.subject}”?`))) return;
     await del.mutateAsync(note.id);
     toast('Note deleted.');
     onClose();
   };
 
   return (
-    <Modal
-      title={note ? 'Edit note' : 'Add note'}
-      sub="A subject and anything to keep for this client: a website and its login, a password, a reminder."
-      onClose={onClose}
-      width={560}
-    >
+    <Modal title={note ? 'Edit note' : 'Add note'} onClose={onClose} width={560}>
       <ErrorBanner error={save.error ?? del.error} />
       <form onSubmit={(e) => void onSubmit(e)} noValidate>
         <div className="form-fields-grid" style={{ gridTemplateColumns: '1fr' }}>

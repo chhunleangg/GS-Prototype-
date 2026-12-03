@@ -82,7 +82,7 @@ async function shipment(
     body: { declarationId: ship.body.declarations[0].id, ...o.ledger },
   });
   if (rec.status !== 201) throw new Error(JSON.stringify(rec.body));
-  // Unless its numbers were typed (the Excel history), accounting approves its Chea payment,
+  // Unless its numbers were typed (the Excel history), accounting approves its broker payment,
   // which gives it its INV / DIS / DN numbers.
   if (!o.ledger?.invNo) {
     const declarationId = ship.body.declarations[0].id as string;

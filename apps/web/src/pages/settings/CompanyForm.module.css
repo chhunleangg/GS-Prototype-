@@ -9,7 +9,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 22px 28px;
+  padding: 18px 22px;
   border-bottom: 1px solid var(--border-subtle);
 }
 /* The pencil that unlocks the form, top right. */
@@ -87,7 +87,7 @@
 /* One column: underlined title, a one-line hint, then its fields stacked. */
 .section {
   min-width: 0;
-  padding: 24px 28px 28px;
+  padding: 20px 22px 22px;
 }
 .headTitle {
   display: flex;
@@ -114,7 +114,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
 }
 /* The section's description sits in the "?" at the right of its title. */
@@ -146,7 +146,7 @@
 }
 /* Bank accounts: stacked, each under an "Account n" heading, Add button below. */
 .fields[data-cols='list'] {
-  gap: 24px;
+  gap: 20px;
 }
 .bankHead {
   display: flex;
@@ -314,7 +314,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 28px;
+  padding: 14px 22px;
   border-top: 1px solid var(--border-subtle);
   border-radius: 0 0 8px 8px;
   background: var(--bg-subtle);

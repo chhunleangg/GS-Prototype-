@@ -93,7 +93,10 @@ export function parseChargeLine(raw: string): QuotationExtraCharge | null {
   // A line that was only a Chinese translation leaves numbers and symbols, not words.
   if ((text.match(/[A-Za-z]/g) ?? []).length < 6) return null;
   const m = PRICE.exec(text);
-  const amount = m ? (m[1] ?? m[2] ?? null) : null;
+  const price = m ? (m[1] ?? m[2] ?? null) : null;
+  // A rate finer than cents ("US$ 0.044/Kgs" storage) isn't a flat charge: it stays in the
+  // remark (the full line), not the amount, which takes at most 2 decimals.
+  const amount = price && /\.\d{3,}$/.test(price) ? null : price;
   // The name: up to the first colon, else up to the price, else the whole line.
   const colon = text.indexOf(':');
   const cut = colon > 2 && (!m || colon < m.index) ? colon : m ? m.index : text.length;

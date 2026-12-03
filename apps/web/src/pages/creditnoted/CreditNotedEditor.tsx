@@ -48,6 +48,7 @@ import { timeAgo } from './Inbox';
 import { cnSeq } from './seq';
 import { creditNoteFileName, exportCreditNoteExcel, printCreditNote } from './creditNoteExport';
 import s from './CreditNotedEditor.module.css';
+import { confirmDialog, promptDialog } from '../../components/Dialog';
 
 const TYPE = 'credit-notes' as const;
 const CN_STATUS_LABEL = { DRAFT: 'Draft', ISSUED: 'Submitted', VOID: 'Discarded' } as const;
@@ -111,7 +112,7 @@ export function CreditNotedRoute({ base }: { base: string }) {
 }
 
 /**
- * Credit Note (Chea / customs broker payment voucher), laid out like the accounting
+ * Credit Note (broker / customs broker payment voucher), laid out like the accounting
  * engine: the form on the left, the A4 voucher updating live on the right.
  * "Submit to Monthly" issues it; its total becomes the declaration's Clear Fee.
  */
@@ -262,7 +263,7 @@ function CreditNotedEditor({
   const chooseNew = async (i: number, el: HTMLSelectElement, current: string) => {
     if (el.value !== NEW_ITEM) return false;
     el.value = current; // keep showing the old choice while asking
-    const typed = window.prompt('New unit')?.trim();
+    const typed = (await promptDialog('New unit'))?.trim();
     if (!typed) return true;
     const label = typed.toUpperCase();
     setValue(`lines.${i}.unit`, label, { shouldDirty: true, shouldValidate: true });
@@ -340,11 +341,11 @@ function CreditNotedEditor({
   const submit = () =>
     save(async (saved) => {
       if (
-        !window.confirm(
+        !(await confirmDialog(
           `Submit Credit Note No. ${cnSeq(saved.number)} to the Monthly Ledger?\n\n` +
             `${fmtMoney(saved.totals.total)} becomes the Clear Fee of declaration ${saved.declareNo ?? '(none)'}, ` +
             `and the credit note can no longer be edited.`,
-        )
+        ))
       )
         return;
       await action.mutateAsync({ action: 'issue', id: saved.id });
@@ -359,11 +360,11 @@ function CreditNotedEditor({
     handleSubmit(async (v) => {
       if (!doc) return;
       if (
-        !window.confirm(
+        !(await confirmDialog(
           `Resubmit Credit Note No. ${cnSeq(doc.number)} to accounting?\n\n` +
             'It goes back as Request Revise. The Monthly Ledger keeps the approved Clear Fee ' +
             'until accounting approves the revision.',
-        )
+        ))
       )
         return;
       await action.mutateAsync({ action: 'resubmit', id: doc.id, body: v });
@@ -378,14 +379,14 @@ function CreditNotedEditor({
   /** Discard (cancel) a submitted note: its Clear Fee comes back out of the Monthly Ledger. */
   const discard = async () => {
     if (!doc) return;
-    const reason = window.prompt(
+    const reason = await promptDialog(
       'Why discard this credit note? Its Clear Fee is taken back out of the Monthly Ledger.',
     );
     if (!reason) return;
     await action.mutateAsync({ action: 'void', id: doc.id, body: { reason } });
     toast('Credit Note discarded.');
   };
-  // Accounting's decision, from Accounting → Chea Payments (not the broker's own Credit Note).
+  // Accounting's decision, from Accounting → Broker Payments (not the broker's own Credit Note).
   const setReview = useSetCreditNoteReview();
   const [revising, setRevising] = useState(false);
   const reviewStatus = doc?.header.reviewStatus as CreditNoteReviewStatus | undefined;
@@ -420,11 +421,11 @@ function CreditNotedEditor({
     if (!doc) return;
     const voided = doc.status === 'VOID';
     if (
-      !window.confirm(
+      !(await confirmDialog(
         voided
           ? `Delete discarded Credit Note No. ${cnSeq(doc.number)} for good? This can't be undone.`
           : 'Delete this draft?',
-      )
+      ))
     )
       return;
     await action.mutateAsync({ action: 'delete', id: doc.id });
@@ -552,7 +553,7 @@ function CreditNotedEditor({
           <div className={`${s.headText} ${backRow}`}>
             <BackLink to={base} label="Credit Note" />
             <h2>
-              Credit Note (Chea Payment){' '}
+              Credit Note (Broker Payment){' '}
               {doc?.number && <span className={s.number}>No. {cnSeq(doc.number)}</span>}{' '}
               {doc && (
                 <Pill tone={DOC_STATUS_PILL[doc.status].tone}>{CN_STATUS_LABEL[doc.status]}</Pill>
@@ -562,7 +563,6 @@ function CreditNotedEditor({
                   <Pill tone={REVIEW_PILL[reviewStatus]}>{REVIEW[reviewStatus].label}</Pill>
                 )}
             </h2>
-            <p>Generate clean payment vouchers for operations &amp; finance</p>
           </div>
           <div className={s.headActions}>
             {editable && !reopened && (
@@ -743,10 +743,6 @@ function CreditNotedEditor({
             <section className={s.card}>
               <h3>2. Credit note line items</h3>
               <FieldError message={(errors.lines as { message?: string } | undefined)?.message} />
-              <p className={s.note}>
-                All services for this clearance port are listed. A client rate loads when available;
-                edit Price for a case-by-case change.
-              </p>
               {quoteServices.isSuccess && quoteServices.data.services.length === 0 && (
                 <p className={s.note} role="alert">
                   No service list is available for this clearance port and shipment direction.

@@ -12,6 +12,7 @@ import {
   RATE_BASES,
   rateSheetCells,
   ratesForClient,
+  ratesForFactory,
   shipmentWarnings,
   suggestTruck,
   TRUCK_BASES,
@@ -26,6 +27,7 @@ import {
 } from '@gs/shared';
 import {
   useApiMutation,
+  useFactories,
   useQuotationRates,
   useQuotationServices,
   useQuotationTemplates,
@@ -135,6 +137,11 @@ function Wizard({
     templates.some((t) => t.key === params.get('template')) ? [params.get('template')!] : [],
   );
   const [ship, setShip] = useState<QuoteShipment>(emptyShipment);
+  // Estimates: the factory the goods are trucked to ('' = the client's own factory).
+  const [truckTo, setTruckTo] = useState('');
+  const factories = useFactories().data ?? [];
+  const factoryName = (id: string | null) =>
+    id ? factories.find((x) => x.id === id)?.name : undefined;
   const [sections, setSections] = useState<DraftSection[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [pricedKey, setPricedKey] = useState<string | null>(null);
@@ -172,24 +179,32 @@ function Wizard({
     const overweight = charges.find((c) => c.code === 'OVERWEIGHT') ?? null;
     for (const t of chosen) {
       const lines: DraftLine[] = [];
-      const own = ratesForClient(
+      const forClient = ratesForClient(
         rates.filter((r) => r.templateKey === t.key),
         clientId || null,
       );
+      // A rate sheet lists every factory's trucking; an estimate charges the one trucked to.
+      const own = est
+        ? ratesForFactory(
+            forClient,
+            truckTo || null,
+            factories.filter((x) => x.clientId === clientId).map((x) => x.id),
+          )
+        : forClient;
       for (const r of own) {
         const ch = chargeOf(r.chargeId);
         if (!ch) continue;
         const code = clientCodeOf(r.clientId);
         if (!est) {
           const cells = {
-            ...rateSheetCells(t.columns, r, ch, code),
+            ...rateSheetCells(t.columns, r, ch, code, factoryName(r.factoryId)),
             descZh: ch.nameZh ?? '',
             no: r.label,
           };
           lines.push({ included: true, cells, original: { ...cells }, meta: null });
         } else {
           if (r.optional && !ship.optional.includes(r.id)) continue;
-          for (const l of priceForShipment(r, ch, t.mode, ship, code)) {
+          for (const l of priceForShipment(r, ch, t.mode, ship, factoryName(r.factoryId) ?? code)) {
             const cells = {
               desc: l.description,
               descZh: l.descriptionZh,
@@ -219,7 +234,7 @@ function Wizard({
     setSections(out);
     setWarnings(warn);
   };
-  const inputsKey = JSON.stringify([kind, lanes, clientId, ship]);
+  const inputsKey = JSON.stringify([kind, lanes, clientId, ship, truckTo, factories.length]);
 
   const validate = (n: number): string[] => {
     const e: string[] = [];
@@ -516,6 +531,28 @@ function Wizard({
         return (
           <>
             <h2>Shipment details</h2>
+            {factories.some((x) => x.isActive) && (
+              <div className={w.grid4}>
+                <div className={w.field}>
+                  <label htmlFor="wz-truckto">Truck to (factory)</label>
+                  <select
+                    id="wz-truckto"
+                    className="form-select-box"
+                    value={truckTo}
+                    onChange={(e) => setTruckTo(e.target.value)}
+                  >
+                    <option value="">The client's own factory</option>
+                    {factories
+                      .filter((x) => x.isActive)
+                      .map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+            )}
             {lane?.mode === 'SEA' ? (
               <>
                 <h3>Full containers</h3>

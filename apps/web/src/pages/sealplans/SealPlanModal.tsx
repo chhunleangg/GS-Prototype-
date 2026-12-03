@@ -24,6 +24,7 @@ import { fmtDate } from '../../lib/format';
 import { formResolver } from '../../lib/zodForm';
 import f from '../plans/ShipmentForm.module.css';
 import m from './SealPlanModal.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 /** What the editor opens on: a listed row, a shipment picked in "+ New Seal Plan", or blank. */
 export type SealPlanTarget =
@@ -185,11 +186,11 @@ function SealPlanForm({
   const remove = async () => {
     if (
       !row?.id ||
-      !window.confirm(
+      !(await confirmDialog(
         standalone
           ? 'Delete this seal plan?'
           : `Delete the seal plan of ${row.containerNo}? Its carrier, destination, tare weight, trucking, date, depot and other details are cleared. The container and its seals stay on ${row.shipmentReference ?? 'the shipping plan'}.`,
-      )
+      ))
     )
       return;
     await del.mutateAsync(row.id);

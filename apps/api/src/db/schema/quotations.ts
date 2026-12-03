@@ -22,7 +22,7 @@ import type {
 } from '@gs/shared';
 import { id, timestamps, softDelete, quotationStatusEnum } from './_common';
 import { users } from './auth';
-import { clients } from './reference';
+import { clients, factories } from './reference';
 
 export interface QuotationColumnDef {
   key: string;
@@ -216,6 +216,8 @@ export const quotationRates = pgTable(
       .notNull()
       .references(() => quotationServices.id),
     clientId: uuid('client_id').references(() => clients.id, { onDelete: 'cascade' }),
+    /** Trucking to / from this factory (null = not factory-specific). */
+    factoryId: uuid('factory_id').references(() => factories.id, { onDelete: 'set null' }),
     label: text('label').notNull(),
     unit: text('unit'),
     remark: text('remark'),

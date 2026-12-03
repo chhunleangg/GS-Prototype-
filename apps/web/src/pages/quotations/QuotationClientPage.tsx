@@ -62,49 +62,49 @@ export function QuotationClientPage() {
 
       <ErrorBanner error={list.error ?? templates.error} />
 
-      {/* One port at a time: a dropdown (quoted ports, then those not quoted yet). */}
-      <div className={c.picker}>
-        <label htmlFor="qc-port">Port / service</label>
-        <select
-          id="qc-port"
-          className={`form-select-box ${c.select}`}
-          value={port}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <optgroup label="Quoted">
-            {all
-              .filter((t) => byTemplate.has(t.key))
-              .map((t: QuotationTemplate) => {
-                const r = byTemplate.get(t.key)!;
-                return (
-                  <option key={t.key} value={t.key}>
-                    {serviceName(t.label)} · {r.quoteNo}
-                    {r.version > 1 ? ` v${r.version}` : ''}
-                  </option>
-                );
-              })}
-          </optgroup>
-          {write && all.some((t) => !byTemplate.has(t.key)) && (
-            <optgroup label="Not quoted yet (create)">
-              {all
-                .filter((t) => !byTemplate.has(t.key))
-                .map((t: QuotationTemplate) => (
-                  <option key={t.key} value={t.key}>
-                    + {serviceName(t.label)}
-                  </option>
-                ))}
-            </optgroup>
-          )}
-        </select>
-        {current ? (
-          <Pill tone={QUOTE_STATUS[current.status].tone}>{QUOTE_STATUS[current.status].label}</Pill>
-        ) : (
-          <span className={c.newTag}>New quotation</span>
-        )}
-        <span className={c.count}>
-          {all.findIndex((t) => t.key === port) + 1} of {all.length}
-        </span>
+      {/* One port at a time: a tab per port (quoted ones with their status; the rest "+"). */}
+      <div className={c.tabs} role="tablist" aria-label="Port / service">
+        {all
+          .filter((t) => byTemplate.has(t.key) || write)
+          .map((t: QuotationTemplate) => {
+            const r = byTemplate.get(t.key);
+            const on = t.key === port;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                className={`${c.tab} ${on ? c.tabOn : ''} ${r ? '' : c.tabEmpty}`}
+                title={`${serviceName(t.label)}${
+                  r
+                    ? ` · ${r.quoteNo}${r.version > 1 ? ` v${r.version}` : ''} · ${QUOTE_STATUS[r.status].label}`
+                    : ' · not quoted yet'
+                }`}
+                onClick={() => choose(t.key)}
+              >
+                {r ? (
+                  <span className={c.dot} data-tone={QUOTE_STATUS[r.status].tone} />
+                ) : (
+                  <span aria-hidden="true">+</span>
+                )}
+                {t.code || serviceName(t.label)}
+              </button>
+            );
+          })}
       </div>
+      {template && (
+        <div className={c.portLine}>
+          <b>{serviceName(template.label)}</b>
+          {current ? (
+            <Pill tone={QUOTE_STATUS[current.status].tone}>
+              {QUOTE_STATUS[current.status].label}
+            </Pill>
+          ) : (
+            <span className={c.newTag}>Not quoted yet · starts from the standard rates</span>
+          )}
+        </div>
+      )}
 
       {list.isLoading || templates.isLoading ? (
         <div className={c.note}>Loading…</div>
@@ -126,11 +126,6 @@ export function QuotationClientPage() {
         />
       ) : template && write ? (
         <div className={c.panel}>
-          <p className={c.hint}>
-            {client?.name ?? 'This client'} has no quotation for{' '}
-            <b>{serviceName(template.label)}</b> yet. It starts from the standard rates: adjust and
-            create it.
-          </p>
           <Editor
             key={`new-${port}`}
             templates={all}

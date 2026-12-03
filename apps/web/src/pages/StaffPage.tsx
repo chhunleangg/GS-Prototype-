@@ -16,6 +16,8 @@ import {
   type StaffMember,
 } from '@gs/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { useAuthConfig } from '../auth/authConfig';
+import { GsmMembers, GsmRolesMatrix } from './staff/GsmAccess';
 import { useApiMutation, useRoles, useStaff } from '../features/admin';
 import { useLookups } from '../features/hooks';
 import { ErrorBanner, FieldError, Modal, TableState, ui } from '../components/ui';
@@ -27,6 +29,7 @@ import { api } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import { formResolver } from '../lib/zodForm';
 import st from './StaffPage.module.css';
+import { confirmDialog, promptDialog } from '../components/Dialog';
 
 const STATUS = {
   ACTIVE: { tone: 'completed', label: 'Active' },
@@ -89,6 +92,7 @@ export function StaffPage() {
   const tab = useParams().tab === 'roles' ? 'roles' : 'members';
   const [editing, setEditing] = useState<StaffMember | 'new' | null>(null);
   const manage = can('staff:manage');
+  const gsm = useAuthConfig().provider === 'gsm';
   const lookups = useLookups();
   const clientCode = new Map(lookups.data?.clients.map((c) => [c.id, c.code]));
   // Filters run on the loaded list (the whole team is one small request).
@@ -104,6 +108,19 @@ export function StaffPage() {
       return false;
     return true;
   });
+  if (gsm)
+    return (
+      <section className="view active">
+        {tab === 'members' ? (
+          <GsmMembers onEditStaff={setEditing} />
+        ) : (
+          <GsmRolesMatrix editable={manage} />
+        )}
+        {editing && editing !== 'new' && (
+          <StaffModal member={editing} gsm onClose={() => setEditing(null)} />
+        )}
+      </section>
+    );
   return (
     <section className="view active">
       {tab === 'members' ? (
@@ -256,7 +273,16 @@ export function StaffPage() {
   );
 }
 
-function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: () => void }) {
+function StaffModal({
+  member,
+  onClose,
+  gsm = false,
+}: {
+  member: StaffMember | null;
+  onClose: () => void;
+  /** Sign-in through GSManagement: role and permissions are shown, but set there. */
+  gsm?: boolean;
+}) {
   const toast = useToast();
   const { user } = useAuth();
   const lookups = useLookups();
@@ -339,7 +365,9 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
   const [removed, setRemoved] = useState<Set<Permission>>(
     () => new Set(member?.permissionsRemove ?? []),
   );
-  const has = (p: Permission) => (rolePerms.has(p) || add.has(p)) && !removed.has(p);
+  const gsmPerms = new Set(member?.gsmPermissions ?? []);
+  const has = (p: Permission) =>
+    gsm ? gsmPerms.has(p) : (rolePerms.has(p) || add.has(p)) && !removed.has(p);
   const togglePerm = (p: Permission) => {
     const flip = (set: Set<Permission>) => {
       const n = new Set(set);
@@ -354,7 +382,7 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
   const permissionsAdd = [...add].filter((p) => !rolePerms.has(p));
   const permissionsRemove = [...removed].filter((p) => rolePerms.has(p));
   const noClients = clientIds !== null && clientIds.length === 0;
-  const changes = permissionsAdd.length + permissionsRemove.length;
+  const changes = gsm ? 0 : permissionsAdd.length + permissionsRemove.length;
 
   const submit = handleSubmit(async (v) => {
     if (noClients || emptyScope) {
@@ -370,7 +398,7 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
     onClose();
   });
   const doReset = async () => {
-    const pw = window.prompt(
+    const pw = await promptDialog(
       'New temporary password (at least 10 characters with a number). They should change it after signing in.',
     );
     if (!pw) return;
@@ -379,9 +407,9 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
   };
   const doRemove = async () => {
     if (
-      !window.confirm(
+      !(await confirmDialog(
         `Remove ${member!.fullName}? They can no longer sign in. Their past work stays in the records.`,
-      )
+      ))
     )
       return;
     await remove.mutateAsync(undefined);
@@ -405,9 +433,7 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
   return (
     <Modal
       title={member ? member.fullName : 'Add staff member'}
-      sub={
-        member ? member.email : 'They sign in with this email and the temporary password you set.'
-      }
+      sub={member ? member.email : undefined}
       onClose={onClose}
       width={1800}
     >
@@ -421,7 +447,6 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
                 <span className={st.panelIcon}>{ICONS.user}</span>
                 <div>
                   <h4 id="st-profile">Profile</h4>
-                  <p>Name, role and contact details.</p>
                 </div>
               </header>
               <div className={st.profileGrid}>
@@ -432,7 +457,8 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
                     id="st-role"
                     className="form-select-box"
                     {...register('role')}
-                    disabled={self}
+                    disabled={self || gsm}
+                    title={gsm ? 'Set by their GSManagement roles' : undefined}
                   >
                     {ROLE_CODES.map((r) => (
                       <option key={r} value={r}>
@@ -503,11 +529,6 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
                 <span className={st.panelIcon}>{ICONS.clients}</span>
                 <div>
                   <h4 id="st-clients">Client access</h4>
-                  <p>
-                    They only see shipments, CDC items, documents, accounting and reports of these
-                    clients. Shipments, Seal Plans, Clients and CDC Master List can have their own
-                    under Permissions.
-                  </p>
                 </div>
                 <div className={st.segment} role="radiogroup" aria-label="Client access">
                   <button
@@ -571,10 +592,17 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
                 <span className={st.panelIcon}>{ICONS.shield}</span>
                 <div>
                   <h4 id="st-perms">Permissions</h4>
-                  <p>
-                    Based on the <b>{role ? ROLE_LABEL[role] : ''}</b> role. Changes apply to this
-                    person only.
-                  </p>
+                  {gsm ? (
+                    <p>
+                      From their GSManagement roles (change them in the Members list or Roles tab).
+                      Client buttons still set which clients they work with in each area.
+                    </p>
+                  ) : (
+                    <p>
+                      Based on the <b>{role ? ROLE_LABEL[role] : ''}</b> role. Changes apply to this
+                      person only.
+                    </p>
+                  )}
                 </div>
                 {changes > 0 && (
                   <div className={st.changes}>
@@ -624,7 +652,7 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
                             </button>
                           )}
                           {PERMISSIONS.filter((p) => p.startsWith(`${g}:`)).map((p) => {
-                            const custom = has(p) !== rolePerms.has(p);
+                            const custom = !gsm && has(p) !== rolePerms.has(p);
                             const action = p.split(':')[1]!;
                             return (
                               <label
@@ -636,6 +664,7 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
                                 <input
                                   type="checkbox"
                                   checked={has(p)}
+                                  disabled={gsm}
                                   onChange={() => togglePerm(p)}
                                 />
                                 <span className={st.toggleTick} aria-hidden="true">
@@ -736,7 +765,7 @@ function StaffModal({ member, onClose }: { member: StaffMember | null; onClose: 
               Remove
             </button>
           )}
-          {member && (
+          {member && !gsm && (
             <button type="button" className="btn-cancel-shipment" onClick={() => void doReset()}>
               Reset password
             </button>

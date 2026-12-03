@@ -139,12 +139,7 @@ export function ClientFormModal({
   );
 
   return (
-    <Modal
-      title={client ? `Edit ${client.name}` : 'Add client'}
-      sub="Shipping client details used on shipments, debit notes and tax invoices."
-      onClose={onClose}
-      width={1240}
-    >
+    <Modal title={client ? `Edit ${client.name}` : 'Add client'} onClose={onClose} width={1240}>
       <ErrorBanner error={save.error} />
       <form onSubmit={(e) => void onSubmit(e)} noValidate>
         <div className={s.columns}>

@@ -1,0 +1,42 @@
+/*
+ * Density: a little tighter than the original layout on the shared building blocks.
+ * Loaded last, so it wins over prototype.css / app.css. Tune the whole app here.
+ */
+.content {
+  padding: 18px 24px;
+}
+@media (max-width: 900px) {
+  .content {
+    padding: 14px;
+  }
+}
+.card {
+  padding: 18px 20px;
+}
+.card-header-row {
+  margin-bottom: 14px;
+}
+.data-table-clean th {
+  padding: 8px 12px;
+}
+.data-table-clean td {
+  padding: 9px 12px;
+}
+.form-fields-grid {
+  gap: 14px 16px;
+}
+.form-field-group {
+  gap: 6px;
+}
+.form-field-box {
+  padding: 8px 12px;
+}
+.form-select-box {
+  padding: 8px 30px 8px 12px;
+}
+.filter-btn {
+  padding: 7px 14px;
+}
+.btn-create-submit {
+  padding: 8px 22px;
+}

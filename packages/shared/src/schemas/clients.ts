@@ -68,6 +68,7 @@ export interface ClientDetail extends ClientListItem {
   /** See clientInputSchema.thcBilledApart. */
   thcBilledApart: boolean;
   createdAt: string;
+  updatedAt: string;
   importCount: number;
   exportCount: number;
   cutStockItems: number;

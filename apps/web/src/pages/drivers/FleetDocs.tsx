@@ -13,6 +13,7 @@ import { downloadFile, fetchFile } from '../../lib/files';
 import { fmtDate, fmtFileSize } from '../../lib/format';
 import { expiryText, expiryTone } from './fleetUi';
 import d from './Drivers.module.css';
+import { confirmDialog } from '../../components/Dialog';
 
 /** A driver's or a truck's files (ID card, licence, registration, insurance…), with expiry. */
 export function FleetDocs({
@@ -96,8 +97,8 @@ export function FleetDocs({
                 type="button"
                 className={d.linkBtn}
                 data-danger="true"
-                onClick={() => {
-                  if (window.confirm(`Delete ${f.title}?`)) del.mutate(f.id);
+                onClick={async () => {
+                  if (await confirmDialog(`Delete ${f.title}?`)) del.mutate(f.id);
                 }}
               >
                 Delete

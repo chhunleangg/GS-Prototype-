@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { loginInputSchema, type LoginInput } from '@gs/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { useAuthConfig } from '../auth/authConfig';
 import { ApiError } from '../lib/api';
 import { FullPageLoader } from '../components/FullPageLoader';
 import styles from './LoginPage.module.css';
@@ -40,6 +41,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(() => rememberedEmail() !== '');
   const [showForgot, setShowForgot] = useState(false);
+  const authConfig = useAuthConfig();
+  const gsm = authConfig.provider === 'gsm';
 
   const {
     register,
@@ -82,7 +85,11 @@ export function LoginPage() {
           alt="Grateful Solutions (Cambodia) Co., Ltd"
         />
         <h1 className={styles.heading}>Sign in</h1>
-        <p className={styles.lede}>Use your Grateful Solutions work account.</p>
+        <p className={styles.lede}>
+          {gsm
+            ? 'Use your GSManagement account (the same one you use for attendance).'
+            : 'Use your Grateful Solutions work account.'}
+        </p>
 
         {serverError && (
           <div className={styles.alert} role="alert">
@@ -175,7 +182,21 @@ export function LoginPage() {
             </button>
           </div>
           {showForgot && (
-            <p className={styles.forgotNote}>Ask an Admin to reset it in Staff &amp; Roles.</p>
+            <p className={styles.forgotNote}>
+              {!gsm ? (
+                'Ask an Admin to reset it in Staff & Roles.'
+              ) : authConfig.accountUrl ? (
+                <>
+                  Reset it in{' '}
+                  <a href={`${authConfig.accountUrl.replace(/\/$/, '')}/forgot-password`}>
+                    GSManagement
+                  </a>
+                  .
+                </>
+              ) : (
+                'Reset it in GSManagement, or ask HR.'
+              )}
+            </p>
           )}
 
           <button type="submit" className={styles.submit} disabled={isSubmitting}>

@@ -11,6 +11,32 @@ const base = {
 } as const;
 
 export const icons = {
+  /** Pulse line: Performance Analytics. */
+  pulse: (p: IconProps) => (
+    <svg {...base} {...p}>
+      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+    </svg>
+  ),
+  /** Checklist: Follow-up Tracking. */
+  listChecks: (p: IconProps) => (
+    <svg {...base} {...p}>
+      <path d="m3 7 2 2 4-4M3 17l2 2 4-4M13 6h8M13 12h8M13 18h8" />
+    </svg>
+  ),
+  /** Receipt: Client Expenses. */
+  receipt: (p: IconProps) => (
+    <svg {...base} {...p}>
+      <path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </svg>
+  ),
+  /** Clipboard with lines: Declaration Register. */
+  register: (p: IconProps) => (
+    <svg {...base} {...p}>
+      <rect x="5" y="4" width="14" height="18" rx="2" />
+      <path d="M9 2h6v4H9zM9 11h6M9 15h6M9 19h3" />
+    </svg>
+  ),
   overview: (p: IconProps) => (
     <svg {...base} {...p}>
       <rect x="3" y="3" width="7" height="7" rx="2" />

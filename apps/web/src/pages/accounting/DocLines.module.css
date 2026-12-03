@@ -13,7 +13,7 @@
   font-family: var(--font-main);
 }
 .table th {
-  padding: 10px 8px;
+  padding: 8px 8px;
   background: var(--bg-surface-elevated);
   border-bottom: 1px solid var(--border-subtle);
   font-size: 10.5px;
@@ -28,7 +28,7 @@
   text-align: right;
 }
 .table td {
-  padding: 10px 8px;
+  padding: 8px 8px;
   vertical-align: top;
 }
 .table tbody tr + tr td {

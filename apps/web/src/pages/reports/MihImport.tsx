@@ -84,12 +84,7 @@ export function MihImportDialog({
   };
 
   return (
-    <Modal
-      title="Import MIH workbook"
-      sub="One sheet per month, as sent to the Ministry"
-      onClose={onClose}
-      width={760}
-    >
+    <Modal title="Import MIH workbook" onClose={onClose} width={760}>
       <FilePicker
         id="mih-file"
         accept=".xlsx"

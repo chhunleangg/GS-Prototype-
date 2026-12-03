@@ -15,6 +15,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import {
   useApiMutation,
   useQuotation,
+  useFactories,
   useQuotationRates,
   useQuotationServices,
   useQuotationTemplates,
@@ -142,8 +143,12 @@ export function Editor({
   const lookups = useLookups();
   const catalog = useQuotationServices();
   const portRates = useQuotationRates();
+  const factories = useFactories();
   const [params] = useSearchParams();
   const canCost = can('quotations:cost');
+  // Our costs and margins are internal: folded away until the Sales Manager asks for them.
+  const [showCosts, setShowCosts] = useState(false);
+  const costsOn = canCost && showCosts;
   const presetClient = presetClientId ?? params.get('clientId');
   // "Not quoted yet → + Import · PNH Port" on a client's page opens on that service.
   const first =
@@ -290,6 +295,8 @@ export function Editor({
   const offered = useMemo(() => {
     if (!template) return [];
     const codeOf = (id: string | null) => lookups.data?.clients.find((c) => c.id === id)?.code;
+    const factoryName = (id: string | null) =>
+      id ? factories.data?.find((x) => x.id === id)?.name : undefined;
     return ratesForClient(
       (portRates.data ?? []).filter((r) => r.templateKey === template.key),
       head.clientId || null,
@@ -297,13 +304,13 @@ export function Editor({
       const ch = catalog.data?.find((c) => c.id === r.chargeId);
       if (!ch) return [];
       const cells: Record<string, string> = {
-        ...rateSheetCells(template.columns, r, ch, codeOf(r.clientId)),
+        ...rateSheetCells(template.columns, r, ch, codeOf(r.clientId), factoryName(r.factoryId)),
         descZh: ch.nameZh ?? '',
         no: r.label,
       };
       return [{ id: r.id, name: cells[descKey] ?? ch.name, remark: r.remark ?? ch.remark, cells }];
     });
-  }, [portRates.data, catalog.data, template, head.clientId, lookups.data, descKey]);
+  }, [portRates.data, catalog.data, template, head.clientId, lookups.data, descKey, factories.data]);
   const catalogKeys = useMemo(
     () =>
       new Set([
@@ -334,14 +341,14 @@ export function Editor({
   const Wrap = embedded ? 'div' : 'section';
   return (
     <Wrap className={embedded ? undefined : 'view active'}>
-      <div className="shipment-create-container">
-        <div className="create-top-bar">
+      <div className={`shipment-create-container ${q.container}`}>
+        <div className={`create-top-bar ${q.topBar}`}>
           <div className={backRow}>
             {!embedded && (
               <BackLink to={backTo} label={head.clientId ? 'Client quotations' : 'Quotations'} />
             )}
             <div>
-              <div className="create-header-title">
+              <div className={`create-header-title ${q.title}`}>
                 {quote
                   ? `${quote.quoteNo}${quote.version > 1 ? ` v${quote.version}` : ''}`
                   : 'New quotation'}{' '}
@@ -545,18 +552,68 @@ export function Editor({
                   <h4>{template?.label ?? 'Rates'}</h4>
                   {template && (
                     <p>
-                      <b>{template.docTitle}</b> ·{' '}
-                      {template.mode === 'AIR'
-                        ? 'Air: priced by weight break.'
-                        : "Sea & land: priced per 20' / 40' / LCL."}{' '}
-                      Tick the services to quote; each starts at this port's standard rate.
+                      {template.docTitle} ·{' '}
+                      {template.mode === 'AIR' ? 'priced by weight break' : "per 20' / 40' / LCL"}
                     </p>
                   )}
                 </div>
-                <span className={q.count}>
-                  {rows.length} {rows.length === 1 ? 'row' : 'rows'}
-                </span>
+                <div className={q.headTools}>
+                  {canCost && (
+                    <label className={q.costToggle}>
+                      <input
+                        type="checkbox"
+                        checked={showCosts}
+                        onChange={(e) => setShowCosts(e.target.checked)}
+                      />
+                      Show our costs
+                    </label>
+                  )}
+                  <span className={q.count}>
+                    {rows.length} {rows.length === 1 ? 'charge' : 'charges'}
+                  </span>
+                </div>
               </div>
+              {editable && (
+                <div className={q.servicePicker}>
+                  <div className={q.servicePickerHead}>
+                    <span>Tick the services to quote · each starts at the standard rate</span>
+                    <Link
+                      className={q.manageServices}
+                      to={`/quotations/setup/rates${template ? `?lane=${template.key}` : ''}`}
+                    >
+                      Setup › Rates
+                    </Link>
+                  </div>
+                  {catalog.isLoading || portRates.isLoading ? (
+                    <div className={q.serviceNote}>Loading services…</div>
+                  ) : offered.length === 0 ? (
+                    <div className={q.serviceNote}>
+                      No rates for this port yet: add them in Setup › Rates.
+                    </div>
+                  ) : (
+                    <div className={q.serviceChips}>
+                      {offered.map((sv) => {
+                        const on = rowOf(sv.name) >= 0;
+                        return (
+                          <label
+                            key={sv.id}
+                            className={q.serviceChip}
+                            data-on={on || undefined}
+                            title={sv.remark ?? undefined}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={on}
+                              onChange={() => toggleService(sv)}
+                            />
+                            {sv.name}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className={q.tableWrap}>
                 <table className={q.table}>
                   <colgroup>
@@ -607,7 +664,7 @@ export function Editor({
                                 title={r[c.key] || undefined}
                               />
                             )}
-                            {canCost && c.type === 'num' && (
+                            {costsOn && c.type === 'num' && (
                               <div className={q.costLine}>
                                 <input
                                   className={`form-field-box ${q.costInput}`}
@@ -642,52 +699,6 @@ export function Editor({
                   </tbody>
                 </table>
               </div>
-              {editable && (
-                <div className={q.servicePicker}>
-                  <div className={q.servicePickerHead}>
-                    <span>
-                      Services for this port
-                      {template?.mode === 'AIR'
-                        ? ' · air, by weight break'
-                        : " · per 20' / 40' / LCL"}
-                    </span>
-                    <Link
-                      className={q.manageServices}
-                      to={`/quotations/setup/rates${template ? `?lane=${template.key}` : ''}`}
-                    >
-                      Setup › Rates
-                    </Link>
-                  </div>
-                  {catalog.isLoading || portRates.isLoading ? (
-                    <div className={q.serviceNote}>Loading services…</div>
-                  ) : offered.length === 0 ? (
-                    <div className={q.serviceNote}>
-                      No rates for this port yet: add them in Setup › Rates.
-                    </div>
-                  ) : (
-                    <div className={q.serviceChips}>
-                      {offered.map((sv) => {
-                        const on = rowOf(sv.name) >= 0;
-                        return (
-                          <label
-                            key={sv.id}
-                            className={q.serviceChip}
-                            data-on={on || undefined}
-                            title={sv.remark ?? undefined}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={on}
-                              onChange={() => toggleService(sv)}
-                            />
-                            {sv.name}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
             <div className={q.section}>
@@ -707,7 +718,7 @@ export function Editor({
                     <col style={{ width: '32%' }} />
                     <col style={{ width: 120 }} />
                     <col style={{ width: 140 }} />
-                    {canCost && <col style={{ width: 150 }} />}
+                    {costsOn && <col style={{ width: 150 }} />}
                     <col />
                     <col className={q.actions} />
                   </colgroup>
@@ -717,7 +728,7 @@ export function Editor({
                       <th>Charge</th>
                       <th className={q.num}>Amount (USD)</th>
                       <th>Per</th>
-                      {canCost && <th className={q.num}>Our cost · margin</th>}
+                      {costsOn && <th className={q.num}>Our cost · margin</th>}
                       <th>Condition / remark</th>
                       <th aria-label="Actions" />
                     </tr>
@@ -758,7 +769,7 @@ export function Editor({
                             aria-label={`Extra charge ${i + 1} per`}
                           />
                         </td>
-                        {canCost && (
+                        {costsOn && (
                           <td className={q.num}>
                             <div className={q.costLine}>
                               <NumberInput

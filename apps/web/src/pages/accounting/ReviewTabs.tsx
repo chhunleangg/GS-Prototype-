@@ -51,7 +51,7 @@ const TABS: {
 ];
 
 /**
- * Chea Payments and Expense to Clients: the review statuses as one tab bar (icon, label and
+ * Broker Payments and Expense to Clients: the review statuses as one tab bar (icon, label and
  * count, the picked one underlined), like the shipment form's section tabs. The icons take the
  * label's colour, so only the picked tab is cyan.
  */

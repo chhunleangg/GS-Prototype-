@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { BillingDocStatus, CreditNoteReviewRow } from '@gs/shared';
 import { useAuth } from '../../auth/AuthProvider';
-import { useCreditNoteList } from '../../features/accounting';
+import { useBrokerExpenseSummary, useCreditNoteList } from '../../features/accounting';
+import { BrokerSummary } from './BrokerSummary';
 import { useLookups } from '../../features/hooks';
 import { ErrorBanner, Pager } from '../../components/ui';
 import { SearchBox } from '../../components/SearchBox';
@@ -14,7 +15,7 @@ import { InboxTable, InboxToggle } from './Inbox';
 import { PackMenu } from './PackMenu';
 import { packFilters } from './creditNotePack';
 import { REVIEW } from '../accounting/CreditNotesReview';
-// Same look as Accounting → Chea Payments.
+// Same look as Accounting → Broker Payments.
 import s from '../accounting/CreditNotesReview.module.css';
 
 const BASE = '/credit-noted';
@@ -52,6 +53,12 @@ export function CreditNotedList() {
     status: get('status'),
   };
   const list = useCreditNoteList(q);
+  const summary = useBrokerExpenseSummary({
+    clientId: q.clientId,
+    direction: q.direction,
+    month: q.month,
+    year: q.year,
+  });
   const set = (k: string, v: string) => {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v);
@@ -69,7 +76,14 @@ export function CreditNotedList() {
 
   return (
     <section className={`view active ${s.page} ${s.fill}`}>
-      <ErrorBanner error={list.error} />
+      <ErrorBanner error={list.error ?? summary.error} />
+      {!inboxView && (
+        <BrokerSummary
+          data={summary.data}
+          loading={summary.isLoading}
+          onStatus={(st) => set('status', st)}
+        />
+      )}
       <div className={s.card}>
         <div className={s.toolbar}>
           <InboxToggle active={inboxView} onClick={toggleInbox} />
@@ -172,19 +186,20 @@ export function CreditNotedList() {
                   <th>Shipment by</th>
                   <th className={s.num}>Clear fee</th>
                   <th>Status</th>
+                  <th>Payment</th>
                 </tr>
               </thead>
               <tbody>
                 {list.isLoading && (
                   <tr>
-                    <td colSpan={11} className={s.empty}>
+                    <td colSpan={12} className={s.empty}>
                       Loading…
                     </td>
                   </tr>
                 )}
                 {list.data?.data.length === 0 && (
                   <tr>
-                    <td colSpan={11} className={s.empty}>
+                    <td colSpan={12} className={s.empty}>
                       <span className={s.emptyIcon}>
                         {icons.creditnote({ width: 22, height: 22 })}
                       </span>
@@ -227,6 +242,15 @@ export function CreditNotedList() {
                       <span className={`${s.statusPill} ${statusOf(r).cls}`}>
                         {statusOf(r).label}
                       </span>
+                    </td>
+                    <td>
+                      {r.payment === 'PAID' ? (
+                        <span className={`${s.statusPill} ${s.checked}`}>Paid</span>
+                      ) : r.payment === 'UNPAID' ? (
+                        <span className={`${s.statusPill} ${s.revised}`}>Unpaid</span>
+                      ) : (
+                        <span className={s.muted}>–</span>
+                      )}
                     </td>
                   </tr>
                 ))}

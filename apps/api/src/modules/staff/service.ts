@@ -17,11 +17,12 @@ import { audit } from '../../lib/audit';
 import { businessRule, conflict, notFound, unauthenticated } from '../../lib/errors';
 import { queryRows, isoTs } from '../../lib/listing';
 import { hashToken } from '../auth/tokens';
+import { gsmAuth } from '../../config/env';
 
 const SELECT = sql`
   SELECT u.id, u.email, u.full_name AS "fullName", u.avatar_url AS "avatarUrl", r.code AS role, p.job_title AS "jobTitle", p.department, p.phone,
          coalesce(p.status, 'ACTIVE') AS status, u.is_active AS "isActive",
-         u.permissions_add AS "permissionsAdd", u.permissions_remove AS "permissionsRemove", u.client_ids AS "clientIds", u.client_scopes AS "clientScopes", ${isoTs('u.last_login_at')} AS "lastLoginAt", ${isoTs('u.created_at')} AS "createdAt"
+         u.permissions_add AS "permissionsAdd", u.permissions_remove AS "permissionsRemove", u.client_ids AS "clientIds", u.client_scopes AS "clientScopes", u.gsm_user_id AS "gsmUserId", u.gsm_permissions AS "gsmPermissions", ${isoTs('u.last_login_at')} AS "lastLoginAt", ${isoTs('u.created_at')} AS "createdAt"
   FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN staff_profiles p ON p.user_id = u.id`;
 
 export async function listStaff(): Promise<StaffMember[]> {
@@ -146,6 +147,9 @@ export async function updateStaff(
   input: z.output<typeof staffUpdateSchema>,
   req: Request,
 ): Promise<StaffMember> {
+  // Through GSManagement, role and permissions come from there (set at each sign-in).
+  if (gsmAuth)
+    input = { ...input, role: undefined, permissionsAdd: undefined, permissionsRemove: undefined };
   await db.transaction(async (tx) => {
     const before = await getStaff(id);
     const self = id === req.auth!.userId;
