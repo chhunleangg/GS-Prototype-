@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GS Management architecture</title>
+<meta name="claude:search" content="Architecture diagrams of the GS Logistics Management web app, drawn in the C4 style: system context, containers and API components. A reader scrolls from the big picture down to the modules inside the API. Clean white page with teal highlights and boxes-and-arrows drawings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5b636b,#9aa8aa);--teal:light-dark(#0b5d63,#2f9ea6);--card:light-dark(#f5f7f7,#152022);--rule:light-dark(#d9dddf,#2a3638)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}html{scroll-padding-top:24px}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 64px}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(26px,3.4vw,36px);margin-top:56px;padding-top:24px;border-top:1px solid var(--rule)}
+p{max-width:70ch;margin:0 0 14px}
+.lead{font-size:18px;color:var(--mute)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 8px}
+nav a{color:var(--teal);text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:10px 16px;font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{border-color:var(--teal);outline:none}
+figure{margin:20px 0 0}
+svg{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:80ch}
+svg .box{fill:var(--card);stroke:var(--rule);stroke-width:1.5}
+svg .per{stroke:var(--ink)}
+svg .sys{fill:var(--teal);stroke:var(--teal)}
+svg .ext{fill:var(--bg);stroke:var(--mute)}
+svg .dash{stroke-dasharray:6 4}
+svg .bound{fill:none;stroke:var(--teal);stroke-width:1.5;stroke-dasharray:8 5}
+svg .ln{stroke:currentColor;stroke-width:1.4;fill:none}
+svg text{fill:currentColor;font-family:Inter,system-ui,sans-serif}
+svg .t{font-size:15px;font-weight:600}
+svg .s{font-size:12.5px;fill:var(--mute)}
+svg .tag{font-size:11px;fill:var(--mute)}
+svg .lab{font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+svg .w{fill:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:20px}
+.grid div{border-top:3px solid var(--teal);padding-top:10px}
+.grid b{display:block;margin-bottom:4px}
+.grid p{font-size:15px;color:var(--mute)}
+.levels{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0;padding:0;list-style:none}
+.levels li{padding:8px 14px;border-radius:6px;background:var(--card);font-size:14px}
+.levels li.on{background:var(--teal);color:#fff}
+.note{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>GS Logistics Management, from the outside in</h1>
+<p class="lead">One web app and one API share one PostgreSQL database. It reaches outside for three things only: AI answers, Cambodian exchange and fuel rates, and metal prices. Everything else stays on the company's own server.</p>
+<ul class="levels" aria-label="C4 levels on this page">
+<li class="on">1 · Context</li><li class="on">2 · Containers</li><li class="on">3 · Components</li><li>4 · Code (left to the repository)</li>
+</ul>
+<nav class="scroll"><a href="#context">Context</a><a href="#containers">Containers</a><a href="#components">API components</a><a href="#deploy">Deployment</a></nav>
+
+<h2 id="context">1. System context: who uses GS, and what it talks to</h2>
+<p>Six staff roles use the system in a browser. The only live outside connections are the AI provider and two price feeds. Government portals stay manual: GS only keeps a list of the accounts, never their passwords.</p>
+<figure>
+<div class="scroll"><svg viewBox="0 0 1000 590" role="img" aria-label="System context: three groups of GS staff use GS Logistics Management, which calls an AI provider, MEF open data and Gold API, and imports and exports client spreadsheets.">
+<defs>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="acs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10 0L0 5L10 10z" fill="currentColor"/></marker>
+</defs>
+<rect class="box per" x="20" y="40" width="230" height="110" rx="8"/>
+<text class="tag" x="135.0" y="73.5" text-anchor="middle">Person</text>
+<text class="t" x="135.0" y="90.5" text-anchor="middle">Managers &amp; admins</text>
+<text class="s" x="135.0" y="107.5" text-anchor="middle">Admin, Manager</text>
+<text class="s" x="135.0" y="124.5" text-anchor="middle">Staff, settings, approvals</text>
+<rect class="box per" x="20" y="190" width="230" height="110" rx="8"/>
+<text class="tag" x="135.0" y="223.5" text-anchor="middle">Person</text>
+<text class="t" x="135.0" y="240.5" text-anchor="middle">Operations staff</text>
+<text class="s" x="135.0" y="257.5" text-anchor="middle">Operations, Customs Broker</text>
+<text class="s" x="135.0" y="274.5" text-anchor="middle">Shipments, documents, follow-ups</text>
+<rect class="box per" x="20" y="340" width="230" height="110" rx="8"/>
+<text class="tag" x="135.0" y="373.5" text-anchor="middle">Person</text>
+<text class="t" x="135.0" y="390.5" text-anchor="middle">Finance staff</text>
+<text class="s" x="135.0" y="407.5" text-anchor="middle">Accountant, Viewer</text>
+<text class="s" x="135.0" y="424.5" text-anchor="middle">Ledger, payroll, reports</text>
+<rect class="box sys" x="380" y="200" width="260" height="160" rx="8"/>
+<text class="tag w" x="510.0" y="258.5" text-anchor="middle">The system</text>
+<text class="t w" x="510.0" y="275.5" text-anchor="middle">GS Logistics Management</text>
+<text class="s w" x="510.0" y="292.5" text-anchor="middle">Shipments · clients · cut stock</text>
+<text class="s w" x="510.0" y="309.5" text-anchor="middle">Accounting · team chat · Ask AI</text>
+<rect class="box ext" x="770" y="40" width="210" height="110" rx="8"/>
+<text class="tag" x="875.0" y="73.5" text-anchor="middle">Outside system</text>
+<text class="t" x="875.0" y="90.5" text-anchor="middle">AI provider</text>
+<text class="s" x="875.0" y="107.5" text-anchor="middle">Anthropic Claude or Gemini</text>
+<text class="s" x="875.0" y="124.5" text-anchor="middle">Answers Ask AI questions</text>
+<rect class="box ext" x="770" y="200" width="210" height="110" rx="8"/>
+<text class="tag" x="875.0" y="233.5" text-anchor="middle">Outside system</text>
+<text class="t" x="875.0" y="250.5" text-anchor="middle">MEF open data</text>
+<text class="s" x="875.0" y="267.5" text-anchor="middle">data.mef.gov.kh</text>
+<text class="s" x="875.0" y="284.5" text-anchor="middle">Exchange rates, fuel prices</text>
+<rect class="box ext" x="770" y="360" width="210" height="110" rx="8"/>
+<text class="tag" x="875.0" y="393.5" text-anchor="middle">Outside system</text>
+<text class="t" x="875.0" y="410.5" text-anchor="middle">Gold API</text>
+<text class="s" x="875.0" y="427.5" text-anchor="middle">api.gold-api.com</text>
+<text class="s" x="875.0" y="444.5" text-anchor="middle">Metal prices</text>
+<rect class="box ext dash" x="380" y="480" width="260" height="90" rx="8"/>
+<text class="tag" x="510.0" y="512.0" text-anchor="middle">Files</text>
+<text class="t" x="510.0" y="529.0" text-anchor="middle">Client spreadsheets</text>
+<text class="s" x="510.0" y="546.0" text-anchor="middle">Shipping plans, payroll, MIH, stock</text>
+<rect class="box ext dash" x="20" y="490" width="230" height="80" rx="8"/>
+<text class="tag" x="135.0" y="517.0" text-anchor="middle">Outside system</text>
+<text class="t" x="135.0" y="534.0" text-anchor="middle">Government portals</text>
+<text class="s" x="135.0" y="551.0" text-anchor="middle">Customs &amp; licence sites</text>
+<line class="ln" x1="250" y1="95" x2="380" y2="240" marker-end="url(#ac)"/>
+<text class="lab" x="318" y="150" text-anchor="middle">manages</text>
+<line class="ln" x1="250" y1="245" x2="380" y2="280" marker-end="url(#ac)"/>
+<text class="lab" x="315" y="250" text-anchor="middle">plans &amp; tracks</text>
+<line class="ln" x1="250" y1="395" x2="380" y2="330" marker-end="url(#ac)"/>
+<text class="lab" x="318" y="382" text-anchor="middle">books &amp; reports</text>
+<line class="ln" x1="640" y1="240" x2="770" y2="95" marker-end="url(#ac)"/>
+<text class="lab" x="712" y="150" text-anchor="middle">questions + files</text>
+<line class="ln" x1="640" y1="280" x2="770" y2="255" marker-end="url(#ac)"/>
+<text class="lab" x="705" y="256" text-anchor="middle">fetches FX, fuel</text>
+<line class="ln" x1="640" y1="330" x2="770" y2="415" marker-end="url(#ac)"/>
+<text class="lab" x="712" y="390" text-anchor="middle">fetches prices</text>
+<line class="ln" x1="510" y1="480" x2="510" y2="360" marker-end="url(#ac)" marker-start="url(#acs)"/>
+<text class="lab" x="518" y="425" text-anchor="start">imports / exports .xlsx</text>
+<line class="ln" x1="135" y1="450" x2="135" y2="490" stroke-dasharray="5 4" marker-end="url(#ac)"/>
+<text class="lab" x="145" y="474" text-anchor="start">logs in by hand</text>
+<line class="ln" x1="380" y1="345" x2="250" y2="510" stroke-dasharray="5 4" marker-end="url(#ac)"/>
+<text class="lab" x="352" y="455" text-anchor="middle">stores logins (no passwords)</text>
+</svg></div>
+<figcaption>Solid arrows are automatic. Dashed arrows are done by people. Spreadsheets go both ways: shipping plans, payroll, MIH and cut-stock workbooks are imported, and plans, ledgers and stock lists are exported as .xlsx.</figcaption>
+</figure>
+
+<h2 id="containers">2. Containers: what runs where</h2>
+<p>Caddy is the only door from the internet. The API (in teal) does all the work. The browser app holds no data of its own: every number comes from the database through the API.</p>
+<figure>
+<div class="scroll"><svg viewBox="0 0 1000 680" role="img" aria-label="Containers: staff reach Caddy over HTTPS; Caddy sends the React web app and proxies the Express API; the API reads and writes PostgreSQL and the file storage, and calls the AI provider, MEF data and Gold API.">
+<defs>
+<marker id="bc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="bcs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10 0L0 5L10 10z" fill="currentColor"/></marker>
+</defs>
+<rect class="bound" x="260" y="16" width="510" height="648" rx="12"/>
+<text class="tag" x="276" y="38">GS Logistics Management</text>
+<rect class="box per" x="20" y="50" width="200" height="90" rx="8"/>
+<text class="tag" x="120.0" y="82.0" text-anchor="middle">Person</text>
+<text class="t" x="120.0" y="99.0" text-anchor="middle">GS staff</text>
+<text class="s" x="120.0" y="116.0" text-anchor="middle">6 roles, in a browser</text>
+<rect class="box" x="290" y="56" width="450" height="70" rx="8"/>
+<text class="tag" x="515.0" y="78.0" text-anchor="middle">Container</text>
+<text class="t" x="515.0" y="95.0" text-anchor="middle">Caddy reverse proxy</text>
+<text class="s" x="515.0" y="112.0" text-anchor="middle">HTTPS, renews its own certificate</text>
+<rect class="box" x="290" y="170" width="190" height="120" rx="8"/>
+<text class="tag" x="385.0" y="208.5" text-anchor="middle">Container: browser</text>
+<text class="t" x="385.0" y="225.5" text-anchor="middle">Web app</text>
+<text class="s" x="385.0" y="242.5" text-anchor="middle">React 18 · Vite</text>
+<text class="s" x="385.0" y="259.5" text-anchor="middle">TanStack Query · Zod</text>
+<rect class="box sys" x="550" y="170" width="190" height="170" rx="8"/>
+<text class="tag w" x="645.0" y="216.5" text-anchor="middle">Container</text>
+<text class="t w" x="645.0" y="233.5" text-anchor="middle">API</text>
+<text class="s w" x="645.0" y="250.5" text-anchor="middle">Node 20 · Express 5</text>
+<text class="s w" x="645.0" y="267.5" text-anchor="middle">JWT + refresh cookie</text>
+<text class="s w" x="645.0" y="284.5" text-anchor="middle">Live chat stream</text>
+<text class="s w" x="645.0" y="301.5" text-anchor="middle">Timed jobs: rates, rules</text>
+<rect class="box" x="290" y="460" width="190" height="100" rx="8"/>
+<text class="tag" x="385.0" y="488.5" text-anchor="middle">Container: disk</text>
+<text class="t" x="385.0" y="505.5" text-anchor="middle">File storage</text>
+<text class="s" x="385.0" y="522.5" text-anchor="middle">storage/ folder</text>
+<text class="s" x="385.0" y="539.5" text-anchor="middle">Uploads, documents</text>
+<rect class="box" x="550" y="460" width="190" height="100" rx="8"/>
+<text class="tag" x="645.0" y="488.5" text-anchor="middle">Container</text>
+<text class="t" x="645.0" y="505.5" text-anchor="middle">Database</text>
+<text class="s" x="645.0" y="522.5" text-anchor="middle">PostgreSQL 16</text>
+<text class="s" x="645.0" y="539.5" text-anchor="middle">All business data</text>
+<rect class="box dash" x="290" y="590" width="450" height="54" rx="8"/>
+<text class="t" x="515.0" y="621.0" text-anchor="middle">Shared package: Zod schemas · permissions · formulas</text>
+<rect class="box ext" x="810" y="150" width="170" height="90" rx="8"/>
+<text class="tag" x="895.0" y="182.0" text-anchor="middle">Outside system</text>
+<text class="t" x="895.0" y="199.0" text-anchor="middle">AI provider</text>
+<text class="s" x="895.0" y="216.0" text-anchor="middle">Claude or Gemini</text>
+<rect class="box ext" x="810" y="290" width="170" height="90" rx="8"/>
+<text class="tag" x="895.0" y="322.0" text-anchor="middle">Outside system</text>
+<text class="t" x="895.0" y="339.0" text-anchor="middle">MEF open data</text>
+<text class="s" x="895.0" y="356.0" text-anchor="middle">FX, fuel</text>
+<rect class="box ext" x="810" y="430" width="170" height="90" rx="8"/>
+<text class="tag" x="895.0" y="462.0" text-anchor="middle">Outside system</text>
+<text class="t" x="895.0" y="479.0" text-anchor="middle">Gold API</text>
+<text class="s" x="895.0" y="496.0" text-anchor="middle">Metal prices</text>
+<line class="ln" x1="220" y1="95" x2="290" y2="95" marker-end="url(#bc)"/>
+<text class="lab" x="255" y="86" text-anchor="middle">HTTPS</text>
+<line class="ln" x1="385" y1="126" x2="385" y2="170" marker-end="url(#bc)"/>
+<text class="lab" x="395" y="153" text-anchor="start">sends site</text>
+<line class="ln" x1="645" y1="126" x2="645" y2="170" marker-end="url(#bc)"/>
+<text class="lab" x="655" y="153" text-anchor="start">proxies /api/v1</text>
+<line class="ln" x1="480" y1="230" x2="550" y2="230" marker-end="url(#bc)"/>
+<text class="lab" x="515" y="222" text-anchor="middle">JSON</text>
+<line class="ln" x1="645" y1="340" x2="645" y2="460" marker-end="url(#bc)"/>
+<text class="lab" x="655" y="405" text-anchor="start">SQL (Drizzle)</text>
+<line class="ln" x1="570" y1="340" x2="440" y2="460" marker-end="url(#bc)"/>
+<text class="lab" x="492" y="392" text-anchor="end">saves files</text>
+<line class="ln" x1="740" y1="200" x2="810" y2="195" marker-end="url(#bc)"/>
+<text class="lab" x="775" y="190" text-anchor="middle">asks</text>
+<line class="ln" x1="740" y1="270" x2="810" y2="335" marker-end="url(#bc)"/>
+<text class="lab" x="782" y="292" text-anchor="middle">daily</text>
+<line class="ln" x1="740" y1="320" x2="810" y2="475" marker-end="url(#bc)"/>
+<text class="lab" x="785" y="385" text-anchor="middle">daily</text>
+</svg></div>
+<figcaption>The API also runs timed jobs: daily rate and price sync, follow-up rules, and deleting old chat messages. Chat updates reach browsers over a live stream from the API. A backup script copies the database and the storage folder.</figcaption>
+</figure>
+
+<h2 id="components">3. Components inside the API</h2>
+<p>Each request goes through the same checks first: security headers, rate limit, login token, then the permission that route needs. After that it reaches one module. Only the two teal modules call outside systems.</p>
+<figure>
+<div class="scroll"><svg viewBox="0 0 1000 800" role="img" aria-label="API components: requests pass through one pipeline, then reach one of sixteen modules; modules use PostgreSQL through Drizzle, the file storage, and outside systems.">
+<defs>
+<marker id="cc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="ccs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10 0L0 5L10 10z" fill="currentColor"/></marker>
+</defs>
+<rect class="box" x="390" y="16" width="220" height="56" rx="8"/>
+<text class="t" x="500.0" y="39.5" text-anchor="middle">Web app</text>
+<text class="s" x="500.0" y="56.5" text-anchor="middle">calls /api/v1/*</text>
+<rect class="box" x="80" y="112" width="840" height="64" rx="8"/>
+<text class="t" x="500.0" y="139.5" text-anchor="middle">Request pipeline</text>
+<text class="s" x="500.0" y="156.5" text-anchor="middle">helmet · CORS · rate limit · requireAuth · requirePermission · error handler</text>
+<line class="ln" x1="500" y1="72" x2="500" y2="112" marker-end="url(#cc)"/>
+<line class="ln" x1="50" y1="200" x2="950" y2="200"/>
+<line class="ln" x1="500" y1="176" x2="500" y2="200" marker-end="url(#cc)"/>
+<text class="lab" x="510" y="193" text-anchor="start">routes by path</text>
+<rect class="box" x="50" y="220" width="210" height="84" rx="8"/>
+<text class="t" x="155.0" y="257.5" text-anchor="middle">Auth</text>
+<text class="s" x="155.0" y="274.5" text-anchor="middle">Login, tokens, refresh</text>
+<rect class="box" x="280" y="220" width="210" height="84" rx="8"/>
+<text class="t" x="385.0" y="257.5" text-anchor="middle">Shipments</text>
+<text class="s" x="385.0" y="274.5" text-anchor="middle">Plans, Excel import, cargo</text>
+<rect class="box" x="510" y="220" width="210" height="84" rx="8"/>
+<text class="t" x="615.0" y="257.5" text-anchor="middle">Clients</text>
+<text class="s" x="615.0" y="274.5" text-anchor="middle">Licences, portal logins</text>
+<rect class="box" x="740" y="220" width="210" height="84" rx="8"/>
+<text class="t" x="845.0" y="257.5" text-anchor="middle">Cut stock</text>
+<text class="s" x="845.0" y="274.5" text-anchor="middle">Master list, balances</text>
+<rect class="box" x="50" y="324" width="210" height="84" rx="8"/>
+<text class="t" x="155.0" y="361.5" text-anchor="middle">Seal plans</text>
+<text class="s" x="155.0" y="378.5" text-anchor="middle">Seal schedules</text>
+<rect class="box" x="280" y="324" width="210" height="84" rx="8"/>
+<text class="t" x="385.0" y="361.5" text-anchor="middle">Accounting</text>
+<text class="s" x="385.0" y="378.5" text-anchor="middle">Ledger, credit notes</text>
+<rect class="box" x="510" y="324" width="210" height="84" rx="8"/>
+<text class="t" x="615.0" y="361.5" text-anchor="middle">Reports</text>
+<text class="s" x="615.0" y="378.5" text-anchor="middle">Payroll, MIH imports</text>
+<rect class="box" x="740" y="324" width="210" height="84" rx="8"/>
+<text class="t" x="845.0" y="361.5" text-anchor="middle">Quotations</text>
+<text class="s" x="845.0" y="378.5" text-anchor="middle">Quotes to clients</text>
+<rect class="box" x="50" y="428" width="210" height="84" rx="8"/>
+<text class="t" x="155.0" y="465.5" text-anchor="middle">Operations</text>
+<text class="s" x="155.0" y="482.5" text-anchor="middle">Daily operations</text>
+<rect class="box" x="280" y="428" width="210" height="84" rx="8"/>
+<text class="t" x="385.0" y="465.5" text-anchor="middle">Follow-ups</text>
+<text class="s" x="385.0" y="482.5" text-anchor="middle">Rules, overdue alerts</text>
+<rect class="box" x="510" y="428" width="210" height="84" rx="8"/>
+<text class="t" x="615.0" y="465.5" text-anchor="middle">Documents</text>
+<text class="s" x="615.0" y="482.5" text-anchor="middle">Upload, preview → disk</text>
+<rect class="box" x="740" y="428" width="210" height="84" rx="8"/>
+<text class="t" x="845.0" y="465.5" text-anchor="middle">Chat</text>
+<text class="s" x="845.0" y="482.5" text-anchor="middle">Live stream → disk</text>
+<rect class="box sys" x="50" y="532" width="210" height="84" rx="8"/>
+<text class="t w" x="155.0" y="569.5" text-anchor="middle">Settings</text>
+<text class="s w" x="155.0" y="586.5" text-anchor="middle">Rates sync → MEF, Gold</text>
+<rect class="box sys" x="280" y="532" width="210" height="84" rx="8"/>
+<text class="t w" x="385.0" y="569.5" text-anchor="middle">Assistant</text>
+<text class="s w" x="385.0" y="586.5" text-anchor="middle">Ask AI → AI provider</text>
+<rect class="box" x="510" y="532" width="210" height="84" rx="8"/>
+<text class="t" x="615.0" y="569.5" text-anchor="middle">Analytics</text>
+<text class="s" x="615.0" y="586.5" text-anchor="middle">Overview, charts</text>
+<rect class="box" x="740" y="532" width="210" height="84" rx="8"/>
+<text class="t" x="845.0" y="569.5" text-anchor="middle">Staff · search</text>
+<text class="s" x="845.0" y="586.5" text-anchor="middle">Users, lookups, meta</text>
+<line class="ln" x1="50" y1="650" x2="950" y2="650"/>
+<text class="lab" x="500" y="643" text-anchor="middle">every module uses Zod schemas and permissions from the shared package</text>
+<rect class="box" x="50" y="700" width="330" height="80" rx="8"/>
+<text class="t" x="215.0" y="735.5" text-anchor="middle">Database</text>
+<text class="s" x="215.0" y="752.5" text-anchor="middle">PostgreSQL via Drizzle ORM</text>
+<rect class="box" x="410" y="700" width="240" height="80" rx="8"/>
+<text class="t" x="530.0" y="735.5" text-anchor="middle">File storage</text>
+<text class="s" x="530.0" y="752.5" text-anchor="middle">Documents, chat files</text>
+<rect class="box ext" x="680" y="700" width="270" height="80" rx="8"/>
+<text class="t" x="815.0" y="735.5" text-anchor="middle">Outside systems</text>
+<text class="s" x="815.0" y="752.5" text-anchor="middle">AI provider · MEF · Gold API</text>
+<line class="ln" x1="215" y1="650" x2="215" y2="700" marker-end="url(#cc)"/>
+<text class="lab" x="225" y="680" text-anchor="start">SQL</text>
+<line class="ln" x1="530" y1="650" x2="530" y2="700" marker-end="url(#cc)"/>
+<text class="lab" x="540" y="680" text-anchor="start">files</text>
+<line class="ln" x1="815" y1="650" x2="815" y2="700" marker-end="url(#cc)"/>
+<text class="lab" x="825" y="680" text-anchor="start">HTTPS</text>
+</svg></div>
+<figcaption>Modules match the folders in server/src/modules. Permissions are set per role in shared/src/permissions.ts, and each user can be given extra permissions or have some removed.</figcaption>
+</figure>
+
+<h2 id="deploy">Deployment: two supported ways</h2>
+<div class="grid">
+<div><b>Server with PM2 and Caddy</b><p>Caddy gives HTTPS and passes traffic to the API on port 4000. The API serves the built web app itself. PostgreSQL runs on the same server.</p></div>
+<div><b>Docker Compose</b><p>Four containers: Caddy, the web container (nginx with the built site), the API and PostgreSQL 16. Only ports 80 and 443 are open. The database stays inside Docker.</p></div>
+<div><b>Settings that matter</b><p>The AI provider is switched off when no API key is set. Rate sync can be turned off on servers with no internet. Times use the Phnom Penh business timezone.</p></div>
+</div>
+<p class="note" style="margin-top:28px">Drawn from the GS code (README, server/src/app.ts, .env.example, deploy/). Level 4 (code) is not drawn: the repository itself is the most accurate view at that level.</p>
+</main>
+</body>
+</html>
